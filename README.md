@@ -6,7 +6,7 @@ Try paint, floors, furniture, plants, lamps and time of day on a house in 3D. It
 
 ![Half drawing, half real: the sample house](public/thumb.png)
 
-It runs in the browser as plain static files. AI is optional and you choose which: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama or LM Studio on your own computer, or any OpenAI-compatible server.
+It runs in the browser as plain static files. AI is optional and works in a copy you run on your own computer: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama or LM Studio on your own computer, or any OpenAI-compatible server.
 
 ## Run it
 
@@ -22,16 +22,18 @@ npm start        # http://127.0.0.1:4173
 
 ## AI
 
-Without AI everything works except asking for changes in plain words and having a plan read for you. There are two ways to add it:
+Without AI everything works except asking for changes in plain words and having a plan read for you. The public website has no AI and never asks for a key. On your own computer there are two ways to add it:
 
-- **Each visitor brings their own.** Tap Ask, choose a service, paste a key. The key stays in that browser and goes only to that service.
-- **You provide it for everyone.** Copy `.env.example` to `.env`, set `AI_PROVIDER` and `AI_API_KEY`, and restart `npm start`. The key stays on the server. Set `ACCESS_CODE` before you put it online, or strangers can spend your credit.
+- **In `.env` (best).** Copy `.env.example` to `.env`, set `AI_PROVIDER` and `AI_API_KEY`, and restart `npm start`. The key stays out of the browser.
+- **In the app.** Tap Ask and choose a service. This is offered only at `localhost` or `127.0.0.1`. The key is kept in that browser and goes only to that service.
+
+If you put the server online, set `ACCESS_CODE` too, or strangers can spend your credit.
 
 For Ollama, allow the page to reach it: `OLLAMA_ORIGINS=http://127.0.0.1:4173 ollama serve`. Details: [docs/ai.md](docs/ai.md).
 
 ## Put it online
 
-- **Static host** (Netlify, Vercel, Cloudflare Pages, S3, any web server): build command `npm run build`, publish folder `dist`. Visitors bring their own AI key.
+- **Static host** (Netlify, Vercel, Cloudflare Pages, S3, any web server): build command `npm run build`, publish folder `dist`. This has no AI.
 - **With the server:** `docker build -t try-on-house . && docker run -p 4173:4173 --env-file .env try-on-house`
 
 ## Test

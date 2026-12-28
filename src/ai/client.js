@@ -12,13 +12,18 @@ const STORE = 'tryon.ai', CODE = 'tryon.ai.code', MAX_IMAGES = 20;
 const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const save = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* private mode: lasts for this visit only */ } };
 
+/** May someone type a key into this page? Only on their own computer: a public website must never ask for one. */
+export const ownAI = () => !globalThis.location || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
 export function readSettings() {
+  if (!ownAI()) { save(STORE, null); return null; } // also forgets a key from when the website took them
   try {
     const s = JSON.parse(load(STORE));
     return s && providerOf(s.provider) ? { provider: s.provider, baseUrl: String(s.baseUrl || ''), key: String(s.key || ''), model: String(s.model || '') } : null;
   } catch (e) { return null; }
 }
 export function writeSettings(s) {
+  if (!ownAI()) s = null;
   save(STORE, s && JSON.stringify({ provider: s.provider, baseUrl: s.baseUrl || '', key: s.key || '', model: s.model || '' }));
 }
 export function setAccessCode(code) { save(CODE, String(code || '').trim()); }
@@ -94,7 +99,7 @@ function makeSample(to) {
   return sample;
 }
 
-/** the visitor's own settings win, else the server's, else null */
+/** on their own computer the user's settings win, else the server's, else null */
 export async function connect() {
   const mine = targetOf(readSettings()), to = mine && mine.baseUrl ? mine : null;
   const server = to ? null : await serverConfig(), use = to || (server && managedTarget(server));
