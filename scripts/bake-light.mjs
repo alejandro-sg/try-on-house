@@ -13,6 +13,6 @@ const { cleanPlan, EXAMPLE, buildHouse, bakeHouse, packLight } = await import(`d
 
 const app = JSON.parse(readFileSync(`${root}public/data/app.json`));
 const house = buildHouse({ ...cleanPlan(EXAMPLE).plan, example: true }, app.finishes);
-const light = packLight(house, await bakeHouse(house, { rays: Number(process.env.RAYS) || 128, around: 160, bounces: 4 }));
+const light = packLight(house, await bakeHouse(house, { wasm: readFileSync(`${root}public/data/trace.wasm`), rays: Number(process.env.RAYS) || 128, around: 160, bounces: 4 }));
 writeFileSync(`${root}public/data/light.json`, JSON.stringify(Buffer.from(light).toString('base64')));
 console.log(`light.json: ${light.length} bytes`);

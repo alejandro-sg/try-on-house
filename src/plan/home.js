@@ -2,7 +2,7 @@
  * Changing houses stores the plan and loads the page again, so nothing of the old house is left behind in memory. */
 import { EXAMPLE, cleanPlan } from './plan.js';
 import { bakeHouse, packLight, unpackLight } from './bake.js';
-import { getBytes } from '../net.js';
+import { get, getBytes } from '../net.js';
 
 const HOMES = 'tray.homes', NOW = 'tray.home', VERSION = 1;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -45,7 +45,8 @@ export async function lightFor(home, built, base, step) {
   if (home.example) { try { const p = unpackLight(built, await getBytes(`${base}light.json`)); if (p) return p; } catch (e) { console.warn('light file not read', e && e.message); } }
   const key = keyOf(home.plan), old = await soon(shelf('readonly', (s) => s.get(key)), 1500);
   if (old) { try { const p = unpackLight(built, new Uint8Array(old)); if (p) return p; } catch (e) { /* worked out again */ } }
-  const probes = await bakeHouse(built, { rays: matchMedia('(pointer: coarse)').matches ? 40 : 56, around: 80, step: (_, k) => step(k) });
+  const wasm = await get(`${base}trace.wasm`).catch(() => null);
+  const probes = await bakeHouse(built, { wasm, rays: matchMedia('(pointer: coarse)').matches ? 40 : 56, around: 80, step: (_, k) => step(k) });
   soon(shelf('readwrite', (s) => { s.clear(); return s.put(packLight(built, probes), key); }), 4000);
   return probes;
 }

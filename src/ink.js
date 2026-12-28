@@ -182,6 +182,13 @@ export function createInk(renderer, { coarse = false } = {}) {
   return {
     u, lineScene, target: () => target,
     setLines(mesh) { if (lines) lineScene.remove(lines); lines = mesh; lineScene.add(mesh); },
+    /** have the browser build every shader of the first picture off the main thread; without this the first draw stops the page until all are built */
+    async prepare(scene, camera) {
+      renderer.getDrawingBufferSize(buf); size(buf.x, buf.y);
+      const build = (s, c, t) => { renderer.setRenderTarget(t); try { return renderer.compileAsync(s, c); } finally { renderer.setRenderTarget(null); } }; // the target decides which variant is built
+      await Promise.all([build(scene, camera, target), build(sheetScene, flat, null), lines && build(lineScene, camera, null)]);
+      for (const p of renderer.info.programs) { p.getUniforms(); await new Promise((ok) => setTimeout(ok)); } // a browser that cannot say when a shader is ready stops here instead: one at a time, so the page stays alive
+    },
     /** draw the scene as it is now onto the canvas */
     draw(scene, camera) {
       renderer.getDrawingBufferSize(buf); size(buf.x, buf.y); inkU.uPx.value = renderer.getPixelRatio(); if (camera.isOrthographicCamera) inkU.uFoot.value.set(0, (camera.top - camera.bottom) / buf.y); else inkU.uFoot.value.set(2 / camera.projectionMatrix.elements[5] / buf.y, 0);

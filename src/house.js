@@ -59,17 +59,22 @@ const WB = [1.06, 1, 0.92];
 const bn = (f) => (f || '').replace(/^tex\//, '');
 const srgb = (hex) => new THREE.Color(hex).toArray(); // linear rgb of an sRGB hex
 
-/** `source` is {manifest, meshes, collide, collidePart} from buildHouse with the light of bakeHouse in it; `probeRaw` its probes; `packs` the textures it wears */
-export async function loadHouse(source, probeRaw, packs, renderer, step = () => {}) {
+/** `source` is {manifest, meshes, collide, collidePart} from buildHouse with the light of bakeHouse in it; `probeRaw` its probes; `picture(name)` fetches a file of data/tex/ */
+export async function loadHouse(source, probeRaw, picture, renderer, step = () => {}) {
   const { manifest } = source, builtList = manifest.parts; // the built-in pieces; triangles carry 1 + index
   step('Reading the house');
 
   /* ---- images ---- */
-  const bitmaps = new Map(); // file name -> ImageBitmap
-  async function addImages(p, prefix = '') {
-    await Promise.all(p.names.filter((n) => /\.(webp|png)$/.test(n)).map(async (n) => { if (!bitmaps.has(prefix + n)) bitmaps.set(prefix + n, await decodeImage(p.view(n), n)); }));
+  const bitmaps = new Map(), wanted = new Map(); // file name -> ImageBitmap; -> its promise
+  /** picture files (names in data/tex/) in memory, each fetched once */
+  function needPictures(names) {
+    return Promise.all([...new Set(names)].filter(Boolean).map((n) => {
+      const key = `tex/${n}`;
+      if (!wanted.has(key)) wanted.set(key, picture(n).then((bytes) => decodeImage(bytes, n)).then((bm) => { bitmaps.set(key, bm); }).catch((e) => { wanted.delete(key); throw e; }));
+      return wanted.get(key);
+    }));
   }
-  await Promise.all(packs.map((p) => addImages(p, 'tex/')));
+  await needPictures(manifest.materials.flatMap((m) => Object.values(m.maps || {})));
   step('Unpacking textures');
   const texCache = new Map();
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -437,7 +442,7 @@ export async function loadHouse(source, probeRaw, packs, renderer, step = () => 
   }
   const house = {
     PART_W, ROWS, partTexture: ptex, writePart, manifest, group, parts, bySid, grids, gridFor, groupOf, groupNames, groupIndex, collideBvh, bitmaps, texture, envTex, defs,
-    addImages,
+    needPictures,
     /** the whole building as one searchable mesh, for 3D collision checks */
     solid: { bvh: pickBvh, partOf: (tri) => parts[triPart[tri]], missing,
       first(ray) { const no = (h) => missing(parts[triPart[h.faceIndex]]) || holed(h.point.x, h.point.y, h.point.z), h = pickBvh.raycastFirst(ray, THREE.DoubleSide); return h && no(h) ? pickBvh.raycast(ray, THREE.DoubleSide).filter((k) => !no(k)).sort((a, b) => a.distance - b.distance)[0] || null : h; },

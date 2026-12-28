@@ -36,7 +36,7 @@ For Ollama, allow the page to reach it: `OLLAMA_ORIGINS=http://127.0.0.1:4173 ol
 
 ```sh
 npm test              # everything; needs Chrome, takes several minutes
-npm run test:unit     # AI connection and server
+npm run test:unit     # AI connection, server, light
 npm run test:files    # reading plans, photos, CAD and 3D files
 npm run test:browser  # the app in Chrome, with a stand-in AI
 ```

@@ -1,10 +1,9 @@
 /* Light for a generated house: how much sky, lamp light and sunlight thrown back from floors and walls reaches every corner of the shell,
  * and small grids of the same for the things that stand in the rooms. Rays are traced once and reused for every bounce and every light. */
-import * as THREE from 'three';
-import { MeshBVH } from 'three-mesh-bvh';
 import { FT } from '../lit.js';
 import { offset } from './build.js';
 import { inside, bounds } from './plan.js';
+import { createTracer } from './trace.js';
 
 const SKY = 0.85, SUN = 4 / Math.PI, RAD = Math.PI / 180, LAMP = 0.2, L5 = 15;
 const pause = () => new Promise((ok) => setTimeout(ok));
@@ -12,7 +11,7 @@ function cosineSet(n) { const out = []; for (let i = 0; i < n; i++) { const r = 
 function sphereSet(n) { const out = []; for (let i = 0; i < n; i++) { const z = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - z * z), a = i * 2.399963; out.push([r * Math.cos(a), r * Math.sin(a), z]); } return out; }
 
 /** `house` from buildHouse. Adds manifest.probes, gives {probes: Uint8Array} and a `vl` (light per corner) to every mesh of the shell */
-export async function bakeHouse(house, { rays = 64, around = 96, bounces = 3, step = () => {} } = {}) {
+export async function bakeHouse(house, { rays = 64, around = 96, bounces = 3, wasm = null, step = () => {} } = {}) {
   const { manifest: M, meshes } = house, defs = Object.fromEntries(M.materials.map((m) => [m.name, m])), solid = meshes.filter((m) => defs[m.mat].kind === 'std'), shell = solid.filter((m) => !m.built);
   let last = Date.now(); const breathe = async (label, k) => { if (Date.now() - last > 60) { step(label, k); await pause(); last = Date.now(); } };
 
@@ -20,9 +19,7 @@ export async function bakeHouse(house, { rays = 64, around = 96, bounces = 3, st
   let nv = 0, nt = 0; for (const m of solid) { m.at = nv; nv += m.pos.length / 3; nt += m.idx.length / 3; }
   const P = new Float32Array(nv * 3), I = new Uint32Array(nt * 3), triMesh = new Uint16Array(nt); let t = 0;
   solid.forEach((m, k) => { for (let i = 0; i < m.pos.length; i += 3) { P[m.at * 3 + i] = m.pos[i] / FT; P[m.at * 3 + i + 1] = -m.pos[i + 2] / FT; P[m.at * 3 + i + 2] = m.pos[i + 1] / FT; } for (let i = 0; i < m.idx.length; i += 3) { I[t * 3] = m.idx[i] + m.at; I[t * 3 + 1] = m.idx[i + 1] + m.at; I[t * 3 + 2] = m.idx[i + 2] + m.at; triMesh[t++] = k; } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
-  const bvh = new MeshBVH(g, { indirect: true }), ray = new THREE.Ray();
-  const first = (o, d, far = 1e4) => { ray.origin.fromArray(o); ray.direction.fromArray(d); return bvh.raycastFirst(ray, THREE.DoubleSide, 0, far); };
+  const tracer = await createTracer(P, I, wasm), first = (o, d, far) => tracer.first(o, d, far); // a triangle, or -1
   await breathe('Lighting', 0);
 
   const rooms = new Map(M.rooms.map((r) => [`${r.slug}|${r.level}`, { ...r, ring: offset(r.poly, 0.18), group: r.lampGroup, sum: new Float32Array(L5), n: 0 }])), levelOf = (m) => (m.level === 'f2' || (m.level === 'ceil2' && M.two) ? 2 : 1), roomFor = (m) => (m.side === 'in' ? rooms.get(`${m.room}|${levelOf(m)}`) || rooms.get(`${m.room}|1`) || rooms.get(`${m.room}|2`) : null);
@@ -48,15 +45,17 @@ export async function bakeHouse(house, { rays = 64, around = 96, bounces = 3, st
       const v = m.at + i; N[0] = m.nrm[i * 3]; N[1] = -m.nrm[i * 3 + 2]; N[2] = m.nrm[i * 3 + 1]; for (let c = 0; c < 3; c++) o[c] = P[v * 3 + c]; if (r) pull(o, r.ring); for (let c = 0; c < 3; c++) o[c] += N[c] * 0.1; if (r) o[2] = Math.max(r.floorZ + 0.1, Math.min(r.ceiling.z - 0.1, o[2]));
       const a = Math.abs(N[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], T = [N[1] * a[2] - N[2] * a[1], N[2] * a[0] - N[0] * a[2], N[0] * a[1] - N[1] * a[0]], tl = Math.hypot(...T); T[0] /= tl; T[1] /= tl; T[2] /= tl; const B = [N[1] * T[2] - N[2] * T[1], N[2] * T[0] - N[0] * T[2], N[0] * T[1] - N[1] * T[0]];
       let open = 0;
-      for (let q = 0; q < rays; q++) { const s = set[q]; for (let c = 0; c < 3; c++) dir[c] = T[c] * s[0] + B[c] * s[1] + N[c] * s[2]; const h = first(o, dir), at = k * rays + q; if (!h || (r && !inOf(triMesh[h.faceIndex]))) { hitT[at] = -1; if (!r) open += dir[2] > -0.02 ? SKY : 0.12; continue; } hitT[at] = h.faceIndex; hitB[at] = nearestCorner(h); }
+      for (let q = 0; q < rays; q++) { const s = set[q]; for (let c = 0; c < 3; c++) dir[c] = T[c] * s[0] + B[c] * s[1] + N[c] * s[2]; const h = first(o, dir), at = k * rays + q; if (h < 0 || (r && !inOf(triMesh[h]))) { hitT[at] = -1; if (!r) open += dir[2] > -0.02 ? SKY : 0.12; continue; } hitT[at] = h; hitB[at] = nearestCorner(h, o, dir); }
       const D = v * L5; if (!r) for (let c = 0; c < 3; c++) direct[D + c] = open / rays;
-      if (r) { throughWindows(o, r.group, (w, u) => { const cn = u[0] * N[0] + u[1] * N[1] + u[2] * N[2]; if (cn < 0.02) return; const h = first(o, u); if (!h) { for (let c = 0; c < 3; c++) direct[D + c] += SKY * w * cn * (u[2] > 0 ? 1 : 0.2); } else if (!inOf(triMesh[h.faceIndex])) { winV.push(v); winT.push(I[h.faceIndex * 3 + nearestCorner(h)]); winW.push(w * cn); } });
-        for (const l of lampsOf.get(r.group) || []) { const d = sub(l.at, o), r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], len = Math.sqrt(r2); if (len > 34) continue; const u = [d[0] / len, d[1] / len, d[2] / len], cn = u[0] * N[0] + u[1] * N[1] + u[2] * N[2]; if (cn <= 0) continue; if (first(o, u, len - 0.35)) continue; const e = l.w * (0.25 + 0.75 * Math.max(0, u[2])) * cn / (r2 + 1.5); for (let c = 0; c < 3; c++) direct[D + 3 + c] += e; } }
-      for (let s = 0; s < 3; s++) { const u = suns[s], cn = u[0] * N[0] + u[1] * N[1] + u[2] * N[2]; if (cn > 0.01 && !first(o, u)) E[D + 6 + s * 3] = cn; } // the sun itself, only to be thrown on
+      if (r) { throughWindows(o, r.group, (w, u) => { const cn = u[0] * N[0] + u[1] * N[1] + u[2] * N[2]; if (cn < 0.02) return; const h = first(o, u); if (h < 0) { for (let c = 0; c < 3; c++) direct[D + c] += SKY * w * cn * (u[2] > 0 ? 1 : 0.2); } else if (!inOf(triMesh[h])) { winV.push(v); winT.push(I[h * 3 + nearestCorner(h, o, u)]); winW.push(w * cn); } });
+        for (const l of lampsOf.get(r.group) || []) { const d = sub(l.at, o), r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], len = Math.sqrt(r2); if (len > 34) continue; const u = [d[0] / len, d[1] / len, d[2] / len], cn = u[0] * N[0] + u[1] * N[1] + u[2] * N[2]; if (cn <= 0) continue; if (first(o, u, len - 0.35) >= 0) continue; const e = l.w * (0.25 + 0.75 * Math.max(0, u[2])) * cn / (r2 + 1.5); for (let c = 0; c < 3; c++) direct[D + 3 + c] += e; } }
+      for (let s = 0; s < 3; s++) { const u = suns[s], cn = u[0] * N[0] + u[1] * N[1] + u[2] * N[2]; if (cn > 0.01 && first(o, u) < 0) E[D + 6 + s * 3] = cn; } // the sun itself, only to be thrown on
       if (!(k & 63)) await breathe('Lighting', k / verts * 0.75);
     }
   }
-  function nearestCorner(h) { const f = h.faceIndex, x = h.point.x, y = h.point.y, z = h.point.z; let b = 0, bd = 1e9; for (let c = 0; c < 3; c++) { const i = I[f * 3 + c] * 3, d = (P[i] - x) ** 2 + (P[i + 1] - y) ** 2 + (P[i + 2] - z) ** 2; if (d < bd) { bd = d; b = c; } } return b; }
+  function nearestCorner(f, from, u) { const t = tracer.distance, x = from[0] + u[0] * t, y = from[1] + u[1] * t, z = from[2] + u[2] * t; let b = 0, bd = 1e9; for (let c = 0; c < 3; c++) { const i = I[f * 3 + c] * 3, d = (P[i] - x) ** 2 + (P[i + 1] - y) ** 2 + (P[i + 2] - z) ** 2; if (d < bd) { bd = d; b = c; } } return b; }
+
+  function fromBehind(f, u) { const [a, b, c] = [0, 1, 2].map((k) => I[f * 3 + k] * 3), e = [0, 1, 2].map((k) => P[b + k] - P[a + k]), g = [0, 1, 2].map((k) => P[c + k] - P[a + k]); return (e[1] * g[2] - e[2] * g[1]) * u[0] + (e[2] * g[0] - e[0] * g[2]) * u[1] + (e[0] * g[1] - e[1] * g[0]) * u[2] > 0; }
 
   /* light given off by every corner, then gathered again, a few times over */
   const albedo = solid.map((m) => { const c = defs[m.mat].avg || defs[m.mat].color, g = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.min(0.8, g + (v - g) * 0.15)); }), sunHit = new Float32Array(nv * 3); for (let v = 0; v < nv; v++) for (let s = 0; s < 3; s++) sunHit[v * 3 + s] = E[v * L5 + 6 + s * 3];
@@ -93,9 +92,9 @@ export async function bakeHouse(house, { rays = 64, around = 96, bounces = 3, st
     const { r } = pts[q], p = pts[q].o.slice(), at = q * 5 * F; if (r) pull(p, r.ring); else if (covered(p)) { dark.push(q); continue; }
     const give = (u, w, get) => { for (let f = 0; f < 6; f++) { const c = face(u, f); if (c <= 0) continue; for (let l = 0; l < 5; l++) for (let j = 0; j < 3; j++) G[at + l * F + f * 3 + j] += get(l * 3 + j) * c * (w || weight[f]); } };
     let within = 0;
-    for (const u of ball) { const h = first(p, u); if (r && h && solid[triMesh[h.faceIndex]].built && h.face.normal.x * u[0] + h.face.normal.y * u[1] + h.face.normal.z * u[2] > 0) within++; if (!h || (r && !inOf(triMesh[h.faceIndex]))) { if (!r) give(u, 0, (l) => (l < 3 ? (u[2] > -0.02 ? SKY : 0.12) : l < 6 ? 0 : u[2] < 0 ? outMean[l] * 0 + 0.1 : 0)); continue; } const S = I[h.faceIndex * 3 + nearestCorner(h)] * L5; give(u, 0, (l) => B[S + l]); }
-    if (r) { throughWindows(p, r.group, (w, u) => { const h = first(p, u); if (!h) give(u, w, (l) => (l < 3 ? SKY : 0)); else if (!inOf(triMesh[h.faceIndex])) { const S = I[h.faceIndex * 3 + nearestCorner(h)] * L5; give(u, w, (l) => B[S + l]); } });
-      for (const l of lampsOf.get(r.group) || []) { const d = sub(l.at, p), r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], len = Math.sqrt(r2); if (len > 34 || len < 0.2) continue; const u = [d[0] / len, d[1] / len, d[2] / len]; if (first(p, u, len - 0.35)) continue; const e = l.w * (0.25 + 0.75 * Math.max(0, u[2])) / (r2 + 1.5); give(u, e, (i) => (i > 2 && i < 6 ? 1 : 0)); } }
+    for (const u of ball) { const h = first(p, u); if (r && h >= 0 && solid[triMesh[h]].built && fromBehind(h, u)) within++; if (h < 0 || (r && !inOf(triMesh[h]))) { if (!r) give(u, 0, (l) => (l < 3 ? (u[2] > -0.02 ? SKY : 0.12) : l < 6 ? 0 : u[2] < 0 ? outMean[l] * 0 + 0.1 : 0)); continue; } const S = I[h * 3 + nearestCorner(h, p, u)] * L5; give(u, 0, (l) => B[S + l]); }
+    if (r) { throughWindows(p, r.group, (w, u) => { const h = first(p, u); if (h < 0) give(u, w, (l) => (l < 3 ? SKY : 0)); else if (!inOf(triMesh[h])) { const S = I[h * 3 + nearestCorner(h, p, u)] * L5; give(u, w, (l) => B[S + l]); } });
+      for (const l of lampsOf.get(r.group) || []) { const d = sub(l.at, p), r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], len = Math.sqrt(r2); if (len > 34 || len < 0.2) continue; const u = [d[0] / len, d[1] / len, d[2] / len]; if (first(p, u, len - 0.35) >= 0) continue; const e = l.w * (0.25 + 0.75 * Math.max(0, u[2])) / (r2 + 1.5); give(u, e, (i) => (i > 2 && i < 6 ? 1 : 0)); } }
     if (within > ball.length * 0.35) buried.push(q); // inside a cabinet or under the stairs
     if (!(q & 31)) await breathe('Lighting', 0.83 + 0.16 * q / pts.length);
   }

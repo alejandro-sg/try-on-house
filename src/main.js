@@ -1,6 +1,7 @@
 /* Start-up and the controller: wires pointer, keyboard and the UI to engine, light, items, surfaces and state. */
 import * as THREE from 'three';
-import { getPack, get, decodeImage } from './net.js';
+import { get, decodeImage } from './net.js';
+import { fetchShape } from './shapes.js';
 import { loadHouse, inPoly } from './house.js';
 import { buildHouse } from './plan/build.js';
 import { homeNow, lightFor, furnished, trying, arrived, leaveHome, fellBack } from './plan/home.js';
@@ -55,16 +56,17 @@ async function boot() {
     for (const k of ['items', 'finishes', 'materials']) if (app[k]) Object.setPrototypeOf(app[k], null); // ids come from the AI and from saved designs: "constructor" must not find anything
     home = homeNow(); if (!home.example && trying(home.id) > 2) { leaveHome(); home = homeNow(); } own = !home.example; usedPlan = home.plan;
     let built; try { built = buildHouse(home.plan, app.finishes); } catch (e) { if (!own) throw e; console.warn('house not built', e); leaveHome(); location.reload(); return; }
-    const fins = built.manifest.used.map((f) => app.finishes[f].pack).filter(Boolean);
-    const files = ['tex', 'itemtex', 'items_start', ...new Set(fins)], total = files.reduce((a, f) => a + app.sizes[f], 0), got = {};
+    const looks = new Set(built.manifest.materials.flatMap((m) => Object.values(m.maps || {}))), shapes = new Set(home.example ? app.placements.map((p) => p.item).filter((id) => app.items[id]) : []);
+    const files = [...[...looks].map((n) => `tex/${n}`), ...[...shapes].map((id) => `shapes/${id}.shape`)], total = files.reduce((a, f) => a + (app.sizes[f] || 0), 0), got = {}, pictures = new Map();
     const bytes = (f) => (n) => { got[f] = n; const sum = Object.values(got).reduce((a, b) => a + b, 0); ui.progress(0.04 + 0.5 * Math.min(1, sum / total), `Getting the house, ${Math.round(sum / 1e5) / 10} of ${Math.round(total / 1e5) / 10} MB`); };
-    const waiting = Promise.all(files.map((f) => getPack(BASE, f, app.packs[f], bytes(f)))); waiting.catch(() => {});
-    const probes = await lightFor(home, built, BASE, (k) => ui.progress(0.54 + 0.3 * k, 'Letting the daylight in')), [tp, ip, sp, ...fp] = await waiting;
+    const picture = (n, onBytes) => { const url = `${BASE}tex/${n}`; return get(url, onBytes).catch(() => get(url, onBytes)); }; // many small files: one hiccup is not a missing house
+    for (const n of looks) { const p = picture(n, bytes(`tex/${n}`)); p.catch(() => {}); pictures.set(n, p); }
+    for (const id of shapes) fetchShape(BASE, id, bytes(`shapes/${id}.shape`)).catch(() => {}); // the furniture asks again
+    const probes = await lightFor(home, built, BASE, (k) => ui.progress(0.54 + 0.3 * k, 'Letting the daylight in')); await Promise.all(pictures.values());
     let step = 0.84;
-    house = await loadHouse(built, probes, [tp, ip, ...fp], engine.renderer, (text) => { step += 0.02; ui.progress(step, text); });
+    house = await loadHouse(built, probes, (n) => pictures.get(n) || picture(n), engine.renderer, (text) => { step += 0.02; ui.progress(step, text); });
     Object.setPrototypeOf(house.manifest.surfaces, null); usesOf(house.manifest.rooms); ui.two = house.manifest.two;
     engine.attach(house);
-    var startPack = Promise.resolve(sp);
   } catch (e) {
     console.error(e);
     ui.fail(navigator.onLine === false ? 'You are offline' : 'The house could not be loaded', navigator.onLine === false ? 'Connect to the internet and try again.' : 'Something went wrong while getting the files. Check the connection and try again.');
@@ -72,9 +74,8 @@ async function boot() {
   }
   const light = createLight(engine, house, { mapSize: matchMedia('(pointer: coarse)').matches || navigator.webdriver ? 2048 : 4096 });
   const built = createBuilt(house), items = createItems(engine, house, light, app, BASE, built);
-  items.providePack('start', startPack);
   light.onReflect((k) => items.setReflections(k));
-  const surfaces = createSurfaces(engine, house, app, BASE);
+  const surfaces = createSurfaces(engine, house, app);
   items.finishOf = surfaces.finish; items.ownColours = surfaces.setTints;
   const grass = createGrass(engine, house);
   light.onChange((_, st) => grass.setLight(st));
@@ -1133,6 +1134,7 @@ async function boot() {
   ui.setMode('walk', 'none', 1); ui.setTab('finishes'); refreshTray(); ui.setUndo(false, false);
   if (matchMedia('(max-width: 760px)').matches) { ui.setTray(false); }
   fit();
+  await Promise.race([engine.prepare(), new Promise((r) => setTimeout(r, 15000))]);
   engine.start(); isOpen(); setNight(true); if (local.get('draw.finished', false)) finish(true, true);
   $('hint').hidden = home.example || !!local.get('tray.hint', false); $('sample').hidden = !home.example || !!local.get('tray.sample', false);
   $('sample-x').addEventListener('click', () => { $('sample').hidden = true; local.set('tray.sample', true); canvas.focus({ preventScroll: true }); });

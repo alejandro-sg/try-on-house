@@ -11,6 +11,7 @@
     "dev": "node scripts/build.mjs --watch & node --watch-path=server server/server.mjs",
     "build": "node scripts/build.mjs",
     "start": "node server/server.mjs",
+    "build:wasm": "sh scripts/build-wasm.sh",
     "bake-light": "node scripts/bake-light.mjs",
     "test": "npm run build && npm run test:unit && npm run test:files && npm run test:browser",
     "test:unit": "node --test test/unit/*.test.mjs",

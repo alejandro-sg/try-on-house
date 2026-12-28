@@ -10,6 +10,7 @@ import { aiTests } from './ai.mjs';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const dist = `${root}dist`, out = `${root}test/out/browser`;
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const SMALL = { viewport: { width: 1000, height: 640 } }; // a software-drawn picture takes time by the pixel: tests of what the app does use this one
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
 const READY = 180000; // the house takes a while to draw with WebGL in software
 
@@ -23,7 +24,7 @@ function harness(problems) {
   const contexts = [], sites = [];
   const t = {
     /** a page in a fresh profile. store: localStorage set before the first load; model: origin of the mock */
-    async page({ device = DESKTOP, store, model = '' } = {}) {
+    async page({ device = SMALL, store, model = '' } = {}) {
       const site = await serveSite(dist, model);
       sites.push(site);
       const context = await browser.newContext({ ...device, acceptDownloads: true });
@@ -92,7 +93,8 @@ async function sample(t, device, name) {
   await page.goto(page.url_, { timeout: READY });
   await t.ready(page);
   await t.shot(page, `${name}-first`);
-  await click(page, 'Got it').catch(() => {});
+  const hint = page.locator('#hint-ok');
+  if (await hint.isVisible()) await hint.click();
   assert.ok((await rooms(page)) > 3);
   for (const tab of ['furniture', 'plants', 'lamps', 'time']) await page.click(`#tabs [data-tab="${tab}"]`);
   await t.shot(page, `${name}-time`);
@@ -128,17 +130,20 @@ async function changeAndUndo() {
     'built-in niche': [{ do: 'build_in', item: 'niche_shelf', room: bedroom }],
   };
   const state = () => JSON.stringify(app.state.serialize()), base = state(), bad = [];
+  app.engine.hold(true); // nothing here looks at the picture until the end
   for (const [name, list] of Object.entries(changes)) {
     try {
       const work = A.workingCopy(), planned = A.plan(list, work);
       if (!planned.ok) { bad.push(`${name}: ${planned.lines.join(' | ')}`); continue; }
       await A.commit(work, name, name);
       await app.items.whenReady();
-      await app.idle();
+      await new Promise((ok) => setTimeout(ok, 50));
       if (!app.state.undo() && state() !== base) bad.push(`${name}: undo gave nothing back`);
       if (state() !== base) bad.push(`${name}: undo left a difference`);
     } catch (e) { bad.push(`${name}: ${e.stack}`); }
   }
+  app.engine.hold(false);
+  await app.idle();
   return bad;
 }
 

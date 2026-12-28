@@ -16,17 +16,8 @@ export async function get(url, onBytes) {
   return out.buffer;
 }
 const bytesOf = (b64) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64); const s = atob(b64), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; };
-/** a JSON file with bytes as base64 text, or several under their names. Public pages serve pictures and JSON to every visitor, but not .bin files. */
+/** a JSON file with bytes as base64 text, or several under their names. */
 export async function getBytes(url) { return bytesOf(JSON.parse(new TextDecoder().decode(await get(url)))); }
-/** The pack `name`: pictures one by one from tex/ when `pictures` lists them, otherwise shapes from one JSON file */
-export async function getPack(base, name, pictures, onBytes) {
-  const got = new Map();
-  if (pictures) {
-    const sums = {};
-    await Promise.all(pictures.map(async (n) => { const url = `${base}tex/${n}`, more = onBytes && ((k) => { sums[n] = k; onBytes(Object.values(sums).reduce((a, b) => a + b, 0)); }); got.set(n, new Uint8Array(await get(url, more).catch(() => get(url, more)))); })); // many small files: one hiccup is not a missing house
-  } else for (const [n, text] of Object.entries(JSON.parse(new TextDecoder().decode(await get(`${base}${name}.json`, onBytes))))) got.set(n, bytesOf(text));
-  return { names: [...got.keys()], has: (n) => got.has(n), get: (n) => got.get(n).slice().buffer, view: (n) => got.get(n) };
-}
 /* Textures are decoded upside down for WebGL by the browser. Some Safari versions take the option and do nothing with it,
  * so one tiny picture is decoded first to see; where the flip did not happen the picture is turned on a canvas instead. */
 let flips = null;

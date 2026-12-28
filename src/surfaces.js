@@ -1,6 +1,5 @@
 /* Finishes on the shell: which samples fit a surface, what is there today, applying choices. */
 import * as THREE from 'three';
-import { getPack } from './net.js';
 
 const lin = (hex) => new THREE.Color(hex).toArray();
 /** wall patterns: drawn in the shader over any wall colour */
@@ -8,8 +7,8 @@ export const PATTERNS = [['', 'Plain'], ['limewash', 'Limewash'], ['slats', 'Woo
 const PAT_INDEX = Object.fromEntries(PATTERNS.map(([k], i) => [k, i]));
 const hexOf = (rgb) => '#' + new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2]).getHexString();
 
-export function createSurfaces(engine, house, app, base) {
-  const fams = app.finishes, manifest = house.manifest, loaded = new Map();
+export function createSurfaces(engine, house, app) {
+  const fams = app.finishes, manifest = house.manifest;
   const match = (pattern, sid) => (pattern.endsWith('*') ? sid.startsWith(pattern.slice(0, -1)) : pattern === sid);
   const famCache = new Map();
   let applied = {}, hl = [];
@@ -38,11 +37,7 @@ export function createSurfaces(engine, house, app, base) {
   /** make sure the textures of a choice are in memory */
   async function ensure(sel) {
     const o = option(sel); if (!o || !o.maps) return;
-    const need = Object.values(o.maps).filter((n) => !house.bitmaps.has('tex/' + n));
-    if (!need.length) return;
-    const file = fams[sel.f].pack; if (!file) throw new Error('missing texture ' + need[0]);
-    if (!loaded.has(file)) loaded.set(file, getPack(base, file, app.packs[file]).then((p) => house.addImages(p, 'tex/')).catch((e) => { loaded.delete(file); throw e; }));
-    await loaded.get(file);
+    await house.needPictures(Object.values(o.maps));
   }
   function setOne(sid, sel) {
     const built = asBuilt(sid);

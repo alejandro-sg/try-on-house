@@ -268,6 +268,7 @@ export function createEngine(canvas, { coarse = false, fixedQuality = false } = 
     invalidate, resize, setMode, jump, stepForward, walkTo, look, pan, zoom, setKey, setStick, standAt, aim, gradeAt, floorAt,
     clearKeys() { keys.clear(); },
     start() { requestAnimationFrame(frame); },
+    prepare() { house.flush(); return ink.prepare(scene, camera); },
     manual: false, tick(dt) { for (const h of hooks) if (h(dt, performance.now())) dirty = true; }, // tests step the time themselves
     /** ray through a point of the canvas (client coordinates) */
     ray(cx, cy) {

@@ -1,7 +1,7 @@
 /* Movable things: catalogue, lazy geometry packs, placed objects, picking, snapping, lamps, contact shadows. */
 import * as THREE from 'three';
 import { FT, toThree } from './lit.js';
-import { getPack } from './net.js';
+import { loadShape } from './shapes.js';
 import { MASKED_LIGHTS, MASK_PARS, probeChunks, inPoly, highlightColor, lightGroups } from './house.js';
 import { INK_GLSL, inkU, KIND, markUp, seeThrough } from './ink.js';
 import * as kit from 'house-kit';
@@ -101,7 +101,7 @@ export function createItems(engine, house, light, app, base, built) {
   const manifest = house.manifest, catalog = app.items, mats = app.materials;
   const group = new THREE.Group(); group.name = 'items';
   engine.scene.add(group);
-  const packs = new Map(), protos = new Map(), placed = new Map();
+  const protos = new Map(), placed = new Map();
   for (const [id, spec] of Object.entries(kit.KIT_ITEMS || {})) { try { catalog[id] ||= kit.specDef(id, spec); } catch (e) { console.warn('kit piece failed', id, e && e.message); } }
   Object.assign(catalog, built.defs);
   const stubs = new Map(); let stillP = new Map(), out = new Set(); // stand-ins for pieces in their built place; their own colours; the ones taken out
@@ -122,10 +122,6 @@ export function createItems(engine, house, light, app, base, built) {
   }
 
   /* ---------- catalogue geometry ---------- */
-  function pack(name) {
-    if (!packs.has(name)) packs.set(name, getPack(base, `items_${name}`).catch((e) => { packs.delete(name); throw e; }));
-    return packs.get(name);
-  }
   async function proto(id) {
     if (protos.has(id)) return protos.get(id);
     const def = ensure(id);
@@ -140,8 +136,8 @@ export function createItems(engine, house, light, app, base, built) {
       protos.set(id, pr); pr.catch(() => protos.delete(id));
       return pr;
     }
-    const pr = pack(def.pack).then((p) => {
-      const blob = p.get(id), g = def.geo;
+    const g = def.geo, looks = g.prims.filter((m) => m.k === 'tex').flatMap((m) => Object.values(mats[m.pal[0]].maps));
+    const pr = Promise.all([loadShape(base, id, g), house.needPictures(looks)]).then(([blob]) => {
       const prims = g.prims.map((m) => {
         const geo = new THREE.BufferGeometry();
         const pb = new THREE.InterleavedBuffer(new Int16Array(blob, m.p, m.nv * 4), 4), nb = new THREE.InterleavedBuffer(new Int8Array(blob, m.n, m.nv * 4), 4);
@@ -710,7 +706,6 @@ export function createItems(engine, house, light, app, base, built) {
     ensure,
     thumb,
     setReflections(k) { reflK = k; for (const o of placed.values()) for (const m of o.materials) if (m.envMap) m.envMapIntensity = (m.userData.env0 ?? (m.userData.env0 = m.envMapIntensity)) * k; },
-    providePack(name, promise) { packs.set(name, promise); },
     /** the colour every recolourable part has now, by the part's name: {Upholstery: '#3f5a2c'} */
     colours(p, def) {
       const out = {}, tint = p.tint || {};

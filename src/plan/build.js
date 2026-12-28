@@ -24,12 +24,12 @@ const unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(
 const boxOf = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 export function buildHouse(plan, finishes) {
-  const meshes = new Map(), mats = new Map(), surfaces = Object.create(null), col = [], colP = [], parts = [], openings = [], lights = [], used = new Set(), H = plan.ceiling, two = plan.rooms.some((r) => r.level === 2);
+  const meshes = new Map(), mats = new Map(), surfaces = Object.create(null), col = [], colP = [], parts = [], openings = [], lights = [], H = plan.ceiling, two = plan.rooms.some((r) => r.level === 2);
   const f2z = two ? H + 1.1 : 60, zOf = (l) => (l === 2 ? f2z : 0), look = plan.look || {}, byId = new Map(plan.rooms.map((r) => [r.id, r]));
 
   /* ---------- what things are made of ---------- */
   function fin(f, o) {
-    const name = `${f}/${o}`; if (!mats.has(name)) { const q = finishes[f].options.find((k) => k.id === o) || finishes[f].options[0], m = q.maps || {}; mats.set(name, { name, kind: 'std', color: lin(q.color), tint: m.col ? lin(q.color) : undefined, avg: lin(q.swatch || q.color), rough: q.rough, metal: q.metal || 0, maps: { ...m }, repeat: q.repeat ? [1 / q.repeat[0], 1 / q.repeat[1]] : [1, 1], sel: { f, o } }); if (finishes[f].pack && Object.values(m).length) used.add(f); }
+    const name = `${f}/${o}`; if (!mats.has(name)) { const q = finishes[f].options.find((k) => k.id === o) || finishes[f].options[0], m = q.maps || {}; mats.set(name, { name, kind: 'std', color: lin(q.color), tint: m.col ? lin(q.color) : undefined, avg: lin(q.swatch || q.color), rough: q.rough, metal: q.metal || 0, maps: { ...m }, repeat: q.repeat ? [1 / q.repeat[0], 1 / q.repeat[1]] : [1, 1], sel: { f, o } }); }
     return name;
   }
   function plain(hex, rough = 0.6, metal = 0, kind = 'std') { const name = `${kind}${hex}${rough}${metal}`; if (!mats.has(name)) mats.set(name, kind === 'emit' ? { name, kind, emit: lin(hex), strength: 4, avg: lin(hex) } : { name, kind, color: lin(hex), avg: lin(hex), rough, metal, maps: {} }); return name; }
@@ -334,7 +334,7 @@ export function buildHouse(plan, finishes) {
   const gl = { ...groups.list, porch: { rooms: ['porch'], lamps: 0 }, patio: { rooms: ['patio'], lamps: 0 } };
   for (const l of lights) gl[groups.of[l.room]].lamps++;
   const manifest = { version: 3, name: plan.name, materials: [...mats.values()], layers: ['sky', 'lamps', 'bounceAM', 'bounceNoon', 'bouncePM'], pages: {}, surfaces, rooms, walls, exteriorWalls: exterior, openings: openings.map(({ o, n, t0, t1, out, ...q }) => q), floors: { 1: { z: 0, ceiling: H }, ...(two ? { 2: { z: f2z, ceiling: f2z + H } } : {}) }, two, stairs: null, footprint: { f1: foot[1].slice().sort((a, b) => area(b[0]) - area(a[0]))[0][0], feet: foot[1].map((m) => m[0]), f2: two ? foot[2][0][0] : null }, f2z, grade: GRADE, gradeProfile: [[-500, GRADE], [500, GRADE]], yard, beds, drive: drive || [], walk, patio: { poly: patio, z: -0.25 }, porch: { poly: porch, z: -0.12 }, spots, parts, lampGroups: gl, groupLabels: { ...groups.labels, porch: 'Porch', patio: 'Patio', yard: 'Yard and outside' }, lights,
-    front: plan.front, facing: plan.facing, example: !!plan.example, future: plan.stage === 'future', box: fb.map(r3), middle: mid.map(r3), size: r3(size), used: [...used], built: { front, garage } && { front: front ? { at: front.o.at, n: pn } : null, garage: garage ? { at: garage.o.at, n: doorOut(garage), w: garage.o.w } : null },
+    front: plan.front, facing: plan.facing, example: !!plan.example, future: plan.stage === 'future', box: fb.map(r3), middle: mid.map(r3), size: r3(size), built: { front, garage } && { front: front ? { at: front.o.at, n: pn } : null, garage: garage ? { at: garage.o.at, n: doorOut(garage), w: garage.o.w } : null },
     lighting: { sunIntensity: 4, sunColor: [1, 0.94, 0.84], lampColor: [1, 0.94, 0.86], bakeSun: 4, k: { sky: 1.02, bounce: 1.2, bounceOut: 1, lamps: 1.05, sun: 1.06 }, exposure: { interiorDay: 6, interiorNight: 2.5, exterior: 1.2 }, bounceSuns: { bounceAM: { az: 100, el: 30 }, bounceNoon: { az: 180, el: 55 }, bouncePM: { az: 250, el: 30 } }, location: { lat: plan.lat, lon: -90 }, frontAzimuth: (plan.facing + { s: -90, e: 0, n: 90, w: 180 }[plan.front] + 360) % 360 } };
   for (const s of Object.values(surfaces)) s.sqft = Math.round(s.sqft * 10) / 10;
   return { manifest, meshes: [...meshes.values()].filter((m) => m.I.length).map(({ P, N, I, ...m }) => ({ ...m, pos: Float32Array.from(P), nrm: Float32Array.from(N), idx: Uint32Array.from(I) })), collide: Float32Array.from(col), collidePart: Uint16Array.from(colP) };
