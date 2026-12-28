@@ -23,6 +23,22 @@ async function withModel(t, answer, run) {
 }
 
 export const aiTests = {
+  async 'AI: a public website never asks for a key'(t) {
+    const page = await t.page({ host: 'website.localhost', store: { 'tryon.ai': { provider: 'openai', key: 'left over' } } });
+    await t.open(page);
+    assert.equal(await page.evaluate(() => localStorage.getItem('tryon.ai')), null, 'a stored key was kept');
+    assert.equal(await page.locator('#ask-tab').isVisible(), false);
+    await page.keyboard.press('/');
+    await page.click('#home-btn');
+    await page.setInputFiles('#hm-files', FLOOR_PLAN);
+    await page.locator('.hm-send a', { hasText: 'How to run it with AI' }).waitFor();
+    assert.equal(await page.locator('#hm-words').isVisible(), false);
+    assert.equal(await page.locator('input[type="password"], .hm-send button:has-text("Set up AI")').count(), 0);
+    await t.shot(page, 'ai-website');
+    await page.click('.hm-send button.go');
+    await page.locator('.hm-plan').waitFor();
+  },
+
   async 'AI: ask for a change, then undo it'(t) {
     let wall = '';
     const answer = (body) => (body.messages.some((m) => m.role === 'tool') || !body.tools ? { text: 'I painted the walls sage green.' }

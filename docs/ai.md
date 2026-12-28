@@ -6,7 +6,8 @@ The app never talks to a model vendor directly. It calls one function, `sample`,
 - `PROVIDERS`: `[{ id, label, kind: 'openai' | 'anthropic', baseUrl, model, needsKey, local, webSearch, keyUrl, note }]`. ids: openai, anthropic, gemini, openrouter, ollama, lmstudio, custom. `kind: 'openai'` means the Chat Completions wire format.
 - `readSettings()` -> `{ provider, baseUrl, key, model } | null`; `writeSettings(settings | null)`. localStorage key `tryon.ai`.
 - `serverConfig()` -> `{ managed: true, provider, label, kind, model, webSearch, locked } | null`. GET `./api/config`; plain static hosting serves the file `public/api/config`, which says there is none. Memoized.
-- `connect()` -> `{ sample, label, model, managed } | null`. The visitor's own settings win; else the server's; else null.
+- `ownAI()` -> true only at localhost, 127.0.0.1 or [::1]. Anywhere else the app never shows a key field, `readSettings()` is null and deletes a stored key, and without a server AI the Ask buttons are hidden.
+- `connect()` -> `{ sample, label, model, managed } | null`. On their own computer the user's settings win; else the server's; else null.
 - `listModels(settings)` -> `[id]`; `testSettings(settings)` -> `{ ok: true } | { ok: false, code, message }` (one small real request).
 
 ## sample

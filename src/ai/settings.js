@@ -1,5 +1,5 @@
 // "AI settings": which service answers, with which key and model. One small dialog; everything it knows stays in this browser.
-import { PROVIDERS, listModels, readSettings, serverConfig, setAccessCode, testSettings, writeSettings } from './client.js';
+import { PROVIDERS, listModels, ownAI, readSettings, serverConfig, setAccessCode, testSettings, writeSettings } from './client.js';
 
 const el = (tag, props = {}, kids = []) => {
   const n = document.createElement(tag);
@@ -25,7 +25,7 @@ export function createAiSettings({ onChange }) {
   async function open() {
     if (dialog) return;
     const server = await serverConfig(), saved = readSettings();
-    if (dialog) return;
+    if (dialog || (!server && !ownAI())) return;
     let own = !server || !!saved, tested = '';
 
     const service = el('select', { id: 'ai-service' }, PROVIDERS.map((p) => el('option', { value: p.id, textContent: p.label })));
@@ -45,8 +45,8 @@ export function createAiSettings({ onChange }) {
     const provider = () => PROVIDERS.find((p) => p.id === service.value);
     const values = () => ({ provider: service.value, baseUrl: address.value.trim(), key: key.value.trim(), model: model.value.trim() });
 
-    /* one group of radio buttons, only on a site that brings its own AI */
-    const choice = server && el('fieldset', { className: 'ai-choice' }, [el('legend', { className: 'hm-sr', textContent: 'Whose AI' }), ...[[false, `This site's AI (${server.label}${server.model ? `, ${server.model}` : ''})`], [true, 'My own']].map(([mine, text]) => {
+    /* one group of radio buttons, only on your own computer with AI set in .env */
+    const choice = server && ownAI() && el('fieldset', { className: 'ai-choice' }, [el('legend', { className: 'hm-sr', textContent: 'Whose AI' }), ...[[false, `The AI in .env (${server.label}${server.model ? `, ${server.model}` : ''})`], [true, 'My own']].map(([mine, text]) => {
       const r = el('input', { type: 'radio', name: 'ai-whose', checked: mine === own });
       r.addEventListener('change', () => { own = mine; paint(); });
       return el('label', {}, [r, text]);
@@ -77,7 +77,7 @@ export function createAiSettings({ onChange }) {
       el('div', { className: 'panel-head' }, [el('h2', { id: 'ai-title', textContent: 'AI settings' }), el('button', { type: 'button', className: 'x', ariaLabel: 'Close', textContent: '×', onclick: () => dialog.close() })]),
       el('p', { textContent: 'With AI you can ask for changes in plain words and have a floor plan read for you. Everything else works without it.' }),
       choice, ownBox, codeField,
-      el('p', { className: 'fine', textContent: 'A key you enter is kept in this browser. Your words, a picture of the view and your list of pieces go to the service when you ask; files go only when you press Draw my house. The service may charge you.' }),
+      el('p', { className: 'fine', textContent: (ownAI() ? 'A key you enter is kept in this browser, on this computer. To keep it out of the browser, put it in .env instead. ' : '') + 'Your words, a picture of the view and your list of pieces go to the service when you ask; files go only when you press Draw my house. The service may charge you.' }),
       status, el('div', { className: 'row ai-acts' }, [save, off]),
     ]);
     const done = (text) => { onChange(text); dialog.close(); };

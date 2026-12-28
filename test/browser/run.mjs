@@ -23,9 +23,10 @@ const browser = await launch();
 function harness(problems) {
   const contexts = [], sites = [];
   const t = {
-    /** a page in a fresh profile. store: localStorage set before the first load; model: origin of the mock */
-    async page({ device = SMALL, store, model = '' } = {}) {
+    /** a page in a fresh profile. store: localStorage set before the first load; model: origin of the mock; host: another name for this computer */
+    async page({ device = SMALL, store, model = '', host } = {}) {
       const site = await serveSite(dist, model);
+      if (host) site.origin = site.origin.replace('127.0.0.1', host);
       sites.push(site);
       const context = await browser.newContext({ ...device, acceptDownloads: true });
       contexts.push(context);

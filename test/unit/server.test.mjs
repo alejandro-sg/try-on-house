@@ -110,3 +110,15 @@ test('browser client through the managed server, with an access code', async (t)
   assert.equal((await connect()).managed, false);
   writeSettings(null); assert.equal(readSettings(), null);
 });
+
+test('a public website never keeps or uses a key', async (t) => {
+  const base = await start(t, {}); browser(`${base}/index.html`);
+  const { connect, ownAI, readSettings, writeSettings } = await import('../../src/ai/client.js');
+  const own = { provider: 'openai', baseUrl: '', key: 'sk-x', model: '' };
+  writeSettings(own); assert.equal(ownAI(), true); assert.deepEqual(readSettings(), own);
+  globalThis.location = new URL('https://example.com/app/index.html');
+  assert.equal(ownAI(), false); assert.equal(readSettings(), null);
+  globalThis.location = new URL(`${base}/index.html`); assert.equal(readSettings(), null, 'the stored key is gone');
+  globalThis.location = new URL('https://example.com/app/index.html'); writeSettings(own);
+  globalThis.location = new URL(`${base}/index.html`); assert.equal(readSettings(), null);
+});

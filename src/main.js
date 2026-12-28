@@ -15,7 +15,7 @@ import { createSurfaces, PATTERNS } from './surfaces.js';
 import { createActions } from './actions.js';
 import { pieceSpec, pieceDef } from './tops.js';
 import { createAI, shrinkPhoto, jpegBlob } from './ai.js';
-import { connect } from './ai/client.js';
+import { connect, ownAI } from './ai/client.js';
 import { createAiSettings } from './ai/settings.js';
 import { createDictation } from './dictation.js';
 import * as kit from 'house-kit';
@@ -130,6 +130,7 @@ async function boot() {
     go: (g) => goTo(g) } });
   let started = null;
   const startAI = () => (started = ai.start(connect));
+  const canAsk = () => ai.status === 'ready' || ownAI(); // a public website without its own AI does not offer any
   const aiSettings = createAiSettings({ onChange(done) { ui.toast(done); startAI(); homeDialog.aiChanged(); } });
   let play = null;
   const A = { busy: false, got: false, asked: !!local.get('tray.asked', false), note: null, laid: [], photos: [], ideas: null, ideasLabel: '', ideaOn: null, opinion: null, aboutOff: false, mic: null, listening: false, said: '' };
@@ -321,7 +322,7 @@ async function boot() {
     const far = (id) => { const d = catalog[id]; return kinds.indexOf(d.role) * 40 - (S.style && inStyle(id, S.style) ? 10 : 0) + Math.abs(d.hi[0] - d.lo[0] - me); };
     list.sort((a, b) => far(a) - far(b));
     const first = built.info.get(o.id), name = o.def.label.toLowerCase();
-    ui.showItems({ title: `Swap the ${name} for`, sub: list.length ? 'Tap one; it takes the same place, and is slimmed when the room is tight' : 'The library has none of this kind yet. AI can make one', done: () => { S.sub = null; refreshTray(); updateItemBar(); }, ask: ai.status === 'ready' || ai.status === 'checking' ? () => openAsk() : null, empty: ai.status === 'none' ? 'Nothing of this kind in the library yet. Colour, size and Remove still work.' : 'Nothing of this kind in the library yet. Tap Ask AI and say what you want here.',
+    ui.showItems({ title: `Swap the ${name} for`, sub: list.length ? 'Tap one; it takes the same place, and is slimmed when the room is tight' : `The library has none of this kind yet${canAsk() ? '. AI can make one' : ''}`, done: () => { S.sub = null; refreshTray(); updateItemBar(); }, ask: ai.status === 'ready' || ai.status === 'checking' ? () => openAsk() : null, empty: ai.status === 'none' ? 'Nothing of this kind in the library yet. Colour, size and Remove still work.' : 'Nothing of this kind in the library yet. Tap Ask AI and say what you want here.',
       items: list.map((id) => itemCard(id, { drag: null, group: catalog[id].role === kinds[0] ? 'Same kind' : 'Also fits here', ...(catalog[id].attach === 'opening' ? { sub: 'Fits the opening' } : {}), tap: () => swapItem(o.id, id) })) });
     void first;
   }
@@ -789,6 +790,7 @@ async function boot() {
       ...extra });
   }
   function openAsk() {
+    if (!canAsk()) return;
     if (ai.status === 'none') { aiSettings.open().then(() => started).then(() => { if (ai.status === 'ready' && !homeDialog.isOpen) openAsk(); }); return; }
     if (S.tab !== 'ask') { const sid = S.sid; S.tab = 'ask'; S.sub = null; S.moveTap = false; S.sid = sid; ui.setTab('ask'); }
     ui.setTray(true); showAsk({ focus: true }); updateItemBar(); fit();
@@ -933,7 +935,7 @@ async function boot() {
   }
 
   /* ---------- a house of one's own ---------- */
-  const homeDialog = createHomeDialog({ ui, home, plan: usedPlan, connect, aiSettings: () => aiSettings.open(), saveFile, exportDesign: () => state.serialize(), toast: (t, o) => ui.toast(t, o) });
+  const homeDialog = createHomeDialog({ ui, home, plan: usedPlan, connect, aiSettings: ownAI() ? () => aiSettings.open() : null, saveFile, exportDesign: () => state.serialize(), toast: (t, o) => ui.toast(t, o) });
   $('home-btn').addEventListener('click', () => homeDialog.open());
   /* a file dropped anywhere on the page is meant for "Your house"; without this the browser would leave the page to show the file */
   const filesIn = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
@@ -1144,7 +1146,8 @@ async function boot() {
   /* AI and voice come last; nothing above waits for them */
   function aiChanged() {
     const on = ai.status !== 'none';
-    $('help-ask').textContent = on ? 'Ask the AI to change a room, to match a photo, for three ideas or for a second opinion. It sees a picture of your view and your list of pieces. Each answer is one Undo step.' : 'No AI is set up yet. Tap Ask to choose one. Everything else works without it: finishes, furniture, plants, lamps, time and your saved designs.';
+    $('ask-tab').hidden = $('itembar').querySelector('[data-act="ask"]').hidden = !canAsk();
+    $('help-ask').textContent = !canAsk() ? 'AI works in a copy you run on your own computer, with your own key or a model on that computer. See github.com/alejandro-sg/try-on-house. Everything else works here.' : on ? 'Ask the AI to change a room, to match a photo, for three ideas or for a second opinion. It sees a picture of your view and your list of pieces. Each answer is one Undo step.' : 'No AI is set up yet. Tap Ask to choose one. Everything else works without it: finishes, furniture, plants, lamps, time and your saved designs.';
     if (!on && S.tab === 'ask') setTab('finishes'); else refreshTray();
     updateItemBar(); if (ui.openPanel() === 'designs') renderShop();
   }

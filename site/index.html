@@ -162,7 +162,7 @@ footer { text-align: left; margin-top: clamp(60px, 12vh, 130px); display: flex; 
   <div class="words"><h2 id="own-h">Bring your own house</h2>
     <p>Use the house you live in or one that isn't built yet.</p>
     <dl class="files">
-      <div><dt>A floor plan, photos or a sketch</dt><dd>PDF, JPEG, PNG and other pictures. An AI you choose reads them and draws the rooms.</dd></div>
+      <div><dt>A floor plan, photos or a sketch</dt><dd>PDF, JPEG, PNG and other pictures. Lay one under your drawing and trace the rooms. In a copy on your own computer, an AI can draw them for you.</dd></div>
       <div><dt>A CAD or 3D file</dt><dd>DXF, IFC, GLB, OBJ, FBX, USDZ and others.</dd></div>
       <div><dt>Nothing but a tape measure</dt><dd>Drag the walls into place by hand, with your picture underneath if you have one. No AI needed.</dd></div>
     </dl></div>
@@ -173,14 +173,14 @@ footer { text-align: left; margin-top: clamp(60px, 12vh, 130px); display: flex; 
   <div><h2 id="label-h">Read the label</h2><p>What Try-On House needs, and what it does with your things.</p></div>
   <div class="sewn"><ul>
     <li><strong>Runs in the browser</strong>There is nothing to install and no account.</li>
-    <li><strong>Your house stays on your device</strong>Your house and designs are kept in your browser. If you use an AI, what you ask and the pictures it needs go to the service you chose.</li>
-    <li><strong>AI is optional</strong>With one, you can ask for changes in plain words. Use OpenAI, Claude, Gemini, OpenRouter, Ollama or LM Studio, or none.</li>
-    <li><strong>Your key goes to one place</strong>An AI key you enter is kept in your browser and sent only to that service.</li>
+    <li><strong>Your house stays on your device</strong>Your house and designs are kept in your browser and sent nowhere.</li>
+    <li><strong>No keys here</strong>This website has no AI and never asks for an API key.</li>
+    <li><strong>AI on your own computer</strong>Run your own copy to ask for changes in plain words, with OpenAI, Claude, Gemini, OpenRouter, Ollama or LM Studio.</li>
   </ul></div>
 </section>
 
 <section id="run" aria-labelledby="run-h">
-  <div><h2 id="run-h">Run it yourself</h2><p>You need Node.js 22 or newer. Then open <code>http://127.0.0.1:4173</code>. The built site is a folder of plain files, so any web host will do.</p></div>
+  <div><h2 id="run-h">Run it yourself</h2><p>You need Node.js 22 or newer. Then open <code>http://127.0.0.1:4173</code>. To use AI, copy <code>.env.example</code> to <code>.env</code> and add your key, or use a model that runs on your computer.</p></div>
   <div><pre tabindex="0" aria-label="Commands to run Try-On House"><code id="commands">git clone https://github.com/alejandro-sg/try-on-house.git
 cd try-on-house
 npm install

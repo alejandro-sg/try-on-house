@@ -77,7 +77,7 @@ export function createHomeDialog({ ui, home, plan: planNow, connect = async () =
     listBox = el('ul', { cls: 'hm-files', 'aria-label': 'Your files' }); sendBox = el('div', { cls: 'hm-send' }); houseBox = el('section', { cls: 'hm-group' });
     const draft = get(DRAFT), resume = draft && draft.plan && Array.isArray(draft.plan.rooms) ? el('div', { cls: 'hm-resume' }, [miniPlan(draft.plan, 84, 60), el('p', {}, [el('b', { text: 'You have an unfinished drawing' }), el('span', { text: ` from ${ago(draft.at)}.` })]), btn('Go on drawing', 'hm-dark', () => check({ ...draft, resumed: true })), btn('Discard', 'pill', (e) => { const p = e.target.parentNode; try { localStorage.removeItem(DRAFT); } catch (x) { /* none kept */ } p.replaceChildren(el('p', { text: 'The drawing was discarded.' }), btn('Undo', 'pill', () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch (x) { /* none kept */ } bring(); })); p.lastChild.focus(); })]) : null;
     body.append(el('div', { cls: 'hm-cols' }, [
-      el('div', { cls: 'hm-col' }, [resume, which, zone, listBox, el('div', { cls: 'hm-field' }, [el('label', { for: 'hm-words', text: 'Anything the AI should know' }), wordBox]), sendBox]),
+      el('div', { cls: 'hm-col' }, [resume, which, zone, listBox, el('div', { cls: 'hm-field', hidden: !aiSettings && sample === null }, [el('label', { for: 'hm-words', text: 'Anything the AI should know' }), wordBox]), sendBox]),
       el('div', { cls: 'hm-col hm-other' }, [handBox(), houseBox])]));
     paintList(); paintSend(); paintHouses();
   }
@@ -128,8 +128,9 @@ export function createHomeDialog({ ui, home, plan: planNow, connect = async () =
   function paintSend() {
     if (!box || step !== 'bring' || !sendBox) return; const f = gather(), any = f.images.length || f.texts.length || f.dims.length, usable = any || pending() || words.trim().length > 8, act = document.activeElement, had = act && sendBox.contains(act);
     const key = JSON.stringify([sample === null, aiName, !!usable, !!f.images.length]); if (sendBox.dataset.key === key) return; sendBox.dataset.key = key;
-    if (sample === null) sendBox.replaceChildren(el('p', { cls: 'hm-off', text: 'An AI can draw your house from your files once you choose one. Without it, you can draw it by hand here with your picture underneath.' }), btn('Set up AI', 'hm-dark', () => aiSettings()), btn(f.images.length ? 'Draw it by hand over my picture' : 'Draw it by hand', 'go big', () => byHand(TEMPLATES[0][2])));
+    if (sample === null) sendBox.replaceChildren(el('p', { cls: 'hm-off', text: aiSettings ? 'An AI can draw your house from your files once you choose one. Without it, you can draw it by hand here with your picture underneath.' : 'Draw your house by hand here, with your picture underneath. To have an AI draw it from your files, run Try-On House on your own computer.' }), aiSettings ? btn('Set up AI', 'hm-dark', () => aiSettings()) : el('a', { href: 'https://github.com/alejandro-sg/try-on-house#ai', target: '_blank', rel: 'noreferrer', text: 'How to run it with AI' }), btn(f.images.length ? 'Draw it by hand over my picture' : 'Draw it by hand', 'go big', () => byHand(TEMPLATES[0][2])));
     else sendBox.replaceChildren(el('p', { cls: 'fine', id: 'hm-private', text: 'Your files stay in this browser. When you press Draw my house, the pictures and text are sent to the AI service you use here' + (aiName ? `, ${aiName}` : '') + '. This page keeps nothing anywhere else.' }), btn('Draw my house', 'go big', draw, { 'aria-describedby': 'hm-private' }), el('p', { cls: 'bad', role: 'alert' }));
+    wordBox.parentNode.hidden = !aiSettings && sample === null;
     if (had) sendBox.querySelector('button').focus();
   }
   function paintHouses() {

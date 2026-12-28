@@ -42,6 +42,6 @@ export const claude = (blocks, stop_reason = 'end_turn', more = {}) => (b, q, re
 export function browser(href = 'http://127.0.0.1:1/') {
   const kept = new Map();
   globalThis.localStorage = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
-  globalThis.location = { href };
+  globalThis.location = new URL(href);
   return kept;
 }
