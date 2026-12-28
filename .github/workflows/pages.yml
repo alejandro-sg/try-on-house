@@ -1,7 +1,10 @@
-# The website: site/ with the built app in app/. Off until someone starts it by hand (Actions, Website, Run workflow),
-# because GitHub Pages is public. Turn Pages on first: Settings, Pages, Source: GitHub Actions.
+# The website, https://alejandro-sg.github.io/try-on-house/: site/ with the built app in app/.
+# It needs Pages turned on: Settings, Pages, Source: GitHub Actions. Until then a push skips it.
 name: Website
 on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'src/**', 'public/**', 'scripts/build.mjs', 'package-lock.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +13,7 @@ permissions:
 concurrency: pages
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
