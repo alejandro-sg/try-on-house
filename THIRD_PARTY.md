@@ -11,4 +11,5 @@
 | @anthropic-ai/sdk 1.25.0 | npm | Apache-2.0 |
 | Draco decoder (The Draco Authors, by way of three) | `src/plan/files-draco.js` | Apache-2.0 |
 | JBIG2 and OpenJPEG decoders (by way of pdfjs-dist) | `src/plan/files-jbig2.js`, `src/plan/files-openjpeg.js` | see `node_modules/pdfjs-dist/wasm/LICENSE_*` |
-| Hanken Grotesk | `public/hanken.woff2` | SIL Open Font License 1.1 |
+| Hanken Grotesk | `public/hanken.woff2`, `site/hanken.woff2` | SIL Open Font License 1.1 |
+| Anybody | `site/anybody.woff2` | SIL Open Font License 1.1 |

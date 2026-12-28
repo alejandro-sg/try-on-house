@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try-On House: try paint, floors and furniture on your house in 3D</title>
+<meta name="description" content="Try-On House lets you try paint, roofs, floors, furniture, plants and daylight on a house in 3D, in your browser. Start with a sample house or bring your own.">
+<meta property="og:title" content="Try-On House: what should your house wear?">
+<meta property="og:description" content="Try paint, roofs, floors, furniture, plants and daylight on a house in 3D, in your browser. Start with a sample house or bring your own.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Try-On House">
+<meta property="og:url" content="https://alejandro-sg.github.io/try-on-house/">
+<meta property="og:image" content="https://alejandro-sg.github.io/try-on-house/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A red house on a clothes hanger, with the words: What should your house wear?">
+<meta name="twitter:card" content="summary_large_image">
+<!-- The page has its own colors for dark mode, so extensions should leave them alone. -->
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+<link rel="icon" href="logo.svg">
+<link rel="canonical" href="https://alejandro-sg.github.io/try-on-house/">
+<link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Every color on this page is a finish from the app. The first screen takes the color of the front house's door. */
+@font-face { font-family: Anybody; src: url(anybody.woff2); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap }
+@font-face { font-family: Hanken; src: url(hanken.woff2); font-weight: 100 900; font-display: swap }
+:root {
+  color-scheme: light dark;
+  --paper: #f4f5f3; --ink: #141a2b; --ground: #d9a72a; --text: var(--ink);
+  --sheet: var(--paper); --sheet-text: var(--ink); --robin: #9cc6c4; --robin-text: var(--ink);
+  --gutter: clamp(20px, 3.4vw, 60px); --bar: 9px;
+}
+@media (prefers-color-scheme: dark) { :root { --ground: #52304a; --text: var(--paper); --sheet: #0d111d; --sheet-text: var(--paper); --robin: #17393c; --robin-text: var(--paper) } }
+* { box-sizing: border-box; margin: 0 }
+html { -webkit-text-size-adjust: 100%; background: var(--ground) }
+body { font: 500 1.125rem/1.5 Hanken, system-ui, sans-serif; color: var(--ink); overflow-x: clip }
+a { color: inherit; text-underline-offset: .2em }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
+h1, h2 { font-family: Anybody, sans-serif; font-weight: 800; font-stretch: 150%; letter-spacing: -.035em; line-height: 1; text-wrap: balance }
+h1 { font-size: clamp(1.9rem, 4.1vw, 5.6rem) }
+h2 { font-size: clamp(1.8rem, 3.5vw, 4.6rem) }
+p { text-wrap: pretty }
+.button { min-height: 50px; padding: 12px 24px; display: inline-flex; align-items: center; justify-content: center; font: 700 1.0625rem/1.2 Hanken, system-ui, sans-serif; color: inherit; background: none; border: 2px solid currentColor; border-radius: 3px; text-decoration: none; cursor: pointer }
+.button:hover { text-decoration: underline; text-decoration-thickness: 2px }
+.button.main { background: var(--text); border-color: var(--text) } .button.main span { color: var(--ground) }
+
+/* ---- The rail ---- */
+#top { background: var(--ground); color: var(--text); min-height: max(100svh, 680px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: max(100svh, 680px); transition: background-color .9s, color .4s }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px var(--gutter) }
+header a { display: inline-block; white-space: nowrap; padding-block: 10px; font-weight: 650 }
+.name { display: flex; align-items: center; gap: 10px; font: 800 1.05rem Anybody, sans-serif; font-stretch: 125% } .name svg { width: 34px }
+#rail { min-height: 0; position: relative } #rail canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab } #rail canvas:active { cursor: grabbing }
+#rail img { display: none; width: 100%; height: 100%; object-fit: contain } #rail.still canvas { display: none } #rail.still img { display: block }
+.foot { padding: 16px var(--gutter) clamp(20px, 3.4vh, 38px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 48px; align-items: end }
+.what p { max-width: 52ch; margin-bottom: 16px }
+.side { grid-column: 2; grid-row: 1 / span 2 }
+.tag { width: 330px; padding: 14px 18px 14px 48px; position: relative; color: var(--ink); background: var(--paper); border-radius: 3px; clip-path: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 26px), 0 26px) }
+.tag::before { content: ""; position: absolute; left: 15px; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--ground); transition: background-color .9s }
+.tag div { display: grid; grid-template-columns: 60px 18px 1fr; align-items: center; gap: 9px; min-height: 27px } .tag dt { font-size: .9375rem } .tag dd { margin: 0; font-weight: 700; font-size: 1rem; line-height: 1.2 } .tag i { width: 18px; height: 18px; border: 1px solid #141a2b66 }
+.turn { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px } .turn .button { flex: 1 }
+
+/* ---- The living room: the picture has the same white as the page, so the drawing has no edge ---- */
+#room { background: var(--sheet); color: var(--sheet-text); padding-top: clamp(64px, 11vh, 130px) }
+.intro { padding: 0 var(--gutter) clamp(24px, 4vh, 44px); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 60px; align-items: end } .intro p { max-width: 46ch }
+.pic { position: relative; aspect-ratio: 16 / 9; max-height: 92vh; width: 100%; overflow: hidden; background: var(--paper) } .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62% }
+.pic .new { -webkit-mask: url(img/splash.svg) var(--x) var(--y) / 0 0 no-repeat; mask: url(img/splash.svg) var(--x) var(--y) / 0 0 no-repeat; animation: spread 1.5s cubic-bezier(.3, .1, .3, 1) forwards }
+@keyframes spread { from { -webkit-mask-size: 0 0; mask-size: 0 0 } to { -webkit-mask-size: 420vw 420vw; mask-size: 420vw 420vw } }
+.set { padding: 22px var(--gutter) clamp(56px, 9vh, 100px); display: flex; flex-wrap: wrap; gap: 18px 56px } fieldset { border: 0; padding: 0; min-width: 0 } legend { font-weight: 700; padding: 0 0 8px }
+.opts { display: flex; flex-wrap: wrap; gap: 8px } .opts label { position: relative; min-height: 48px; padding: 8px 18px 8px 10px; display: flex; align-items: center; gap: 10px; border: 2px solid currentColor; border-radius: 3px; cursor: pointer; font-weight: 600 }
+.opts input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100% } .opts i { width: 26px; height: 26px; border: 1px solid #141a2b66; flex: none }
+.opts label:has(:checked) { background: var(--sheet-text); color: var(--sheet) } .opts label:has(:focus-visible) { outline: 3px solid var(--sheet-text); outline-offset: 3px }
+
+/* ---- Time of day: the section continues the picture's sky and its grass ---- */
+#hours { background: var(--sky); color: var(--on-sky); --sky: #b6bec9; --on-sky: var(--ink); --grass: #7f8f60; --on-grass: var(--ink); padding-top: clamp(64px, 11vh, 130px); transition: background-color .8s, color .5s }
+#hours .intro { padding-bottom: 0 } .sky { position: relative; aspect-ratio: 2000 / 817; min-height: 300px; width: 100%; overflow: hidden } .sky img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 50%; opacity: 0; transition: opacity .8s } .sky img.on { opacity: 1 }
+#hours .set { background: var(--grass); color: var(--on-grass); transition: background-color .8s, color .5s; padding-top: 30px } #hours .opts label { padding-left: 18px } #hours .opts label:has(:checked) { background: var(--on-grass); color: var(--grass) } #hours .opts label:has(:focus-visible) { outline-color: var(--on-grass) }
+
+/* ---- Your own house: a plan clipped to a hanger ---- */
+#own { background: var(--robin); color: var(--robin-text); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 40px 70px; padding: 0 var(--gutter) clamp(64px, 11vh, 120px); border-top: var(--bar) solid var(--robin-text) }
+#own .words { align-self: center; padding-top: 60px } #own .words > p { margin: 20px 0 26px; max-width: 44ch }
+.hung { margin-top: -26px; transform-origin: 50% 12px } .hung svg { display: block; width: 78%; margin: 0 auto -13px; overflow: visible; position: relative; z-index: 1 } .hung img { display: block; width: 100%; height: auto; background: var(--paper) }
+dl.files div { padding: 13px 0; border-top: 2px solid currentColor } dl.files dt { font-weight: 750 } dl.files dd { margin: 0 }
+
+/* ---- The label ---- */
+#label { background: #7c2f28; color: var(--paper); padding: clamp(64px, 11vh, 130px) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px 70px; align-items: start } #label > div:first-child p { margin-top: 20px; max-width: 34ch }
+.sewn { background: var(--paper); color: var(--ink); padding: clamp(30px, 4vw, 60px) clamp(22px, 4vw, 60px); position: relative; border-radius: 2px } .sewn::before, .sewn::after { content: ""; position: absolute; top: 14px; bottom: 14px; border-left: 3px dashed #7c2f28 } .sewn::before { left: 10px } .sewn::after { right: 10px }
+.sewn li { list-style: none; padding: 18px 0 } .sewn li + li { border-top: 2px solid var(--ink) } .sewn ul { padding: 0 } .sewn strong { display: block; font: 780 clamp(1.25rem, 2.1vw, 2rem)/1.1 Anybody, sans-serif; font-stretch: 130%; letter-spacing: -.02em; margin-bottom: 6px }
+
+/* ---- Run it, and the empty hanger ---- */
+#run { background: var(--ink); color: var(--paper); padding: clamp(64px, 11vh, 130px) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px 70px; align-items: start } #run p { margin-top: 18px; max-width: 44ch }
+pre { padding: 24px 26px; background: #0a0e19; font: 400 1rem/1.8 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; margin-bottom: 14px; border: 2px solid #48516b; border-radius: 3px } code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .94em }
+#end { background: #d9a72a; color: var(--ink); overflow: clip; padding: 48px var(--gutter) 40px; text-align: center; --text: var(--ink); --ground: #d9a72a } #end svg { width: min(760px, 84vw); display: block; margin: -26px auto 34px; overflow: visible; transform-origin: 50% 12px } #end h2 { margin-bottom: 26px }
+#end::before { content: ""; display: block; height: var(--bar); background: var(--ink); margin: 0 calc(-1 * var(--gutter)) } #end svg path { stroke: var(--ink) }
+footer { text-align: left; margin-top: clamp(60px, 12vh, 130px); display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-size: 1rem } footer a { display: inline-block; padding-block: 10px } footer { align-items: center }
+@media (max-width: 370px) { header { gap: 8px } .name { font-size: .95rem; gap: 6px } .name svg { width: 28px } header a { font-size: 1rem } }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth }
+  @supports (animation-timeline: view()) { .hung, #end svg { animation: sway linear both; animation-timeline: view() } }
+  @keyframes sway { 0% { rotate: 5deg } 30% { rotate: -2.500deg } 50% { rotate: 1deg } 65%, 100% { rotate: 0deg } }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation-duration: .01s !important } }
+
+@media (max-width: 1000px) { .intro, #own, #label, #run { grid-template-columns: minmax(0, 1fr) } #own .words { order: 2; padding-top: 0 } }
+@media (max-width: 760px) {
+  body { font-size: 1.0625rem }
+  #top { height: auto; grid-template-rows: auto 300px auto } h1 { font-size: clamp(1.9rem, 10.200vw, 4rem); font-stretch: 112% } h2 { font-size: clamp(1.7rem, 8.6vw, 3.4rem); font-stretch: 112% } .name { font-stretch: 100% }
+  .foot { grid-template-columns: minmax(0, 1fr); gap: 14px } .side { grid-column: 1; grid-row: auto } .tag { width: 100% } .pic { aspect-ratio: 1.02 } .pic img { object-position: 46% 50% }
+  .set { gap: 18px } .opts label { flex-grow: 1 } fieldset { width: 100% } pre { font-size: .875rem; padding: 18px } :root { --bar: 7px }
+}
+@media (forced-colors: active) { .opts label:has(:checked) { outline: 3px solid Highlight } }
+</style>
+<noscript><style>#rail canvas, .turn, #room .set, #hours .set, .copy { display: none } #rail img { display: block }</style></noscript>
+</head>
+<body>
+<div id="top">
+  <header>
+    <span class="name"><svg viewBox="2 2 44 44" aria-hidden="true"><path d="M20.2 9.2a4 4 0 1 1 5.6 3.7c-1.2.6-1.8 1.3-1.8 2.6M4.5 27.5 24 15.500l19.5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 28.7 24 20.100l14 8.600V43a1.5 1.5 0 0 1-1.5 1.500H28V35a1.5 1.5 0 0 0-1.5-1.500h-5A1.5 1.5 0 0 0 20 35v9.500h-8.500A1.5 1.5 0 0 1 10 43z" fill="currentColor"/></svg>Try-On House</span>
+    <a href="https://github.com/alejandro-sg/try-on-house">Source on GitHub</a>
+  </header>
+  <div id="rail"><canvas aria-hidden="true"></canvas><img src="img/h0.webp" width="1500" height="305" alt="The sample house with barn red siding, a gray roof and a yellow door"></div>
+  <div class="foot">
+    <h1>What should your house wear?</h1>
+    <div class="what">
+      <p>Try paint, roofs, floors, furniture and daylight on a house in 3D. Start with the sample house, then bring in your own.</p>
+      <a class="button main" href="app/"><span>Open the sample house</span></a>
+    </div>
+    <div class="side">
+      <div class="tag"><dl id="tag"><div><dt>Siding</dt><i></i><dd>Barn red</dd></div></dl></div>
+      <div class="turn"><button class="button" data-by="-1">Previous</button><button class="button" data-by="1">Next</button></div>
+      <p id="said" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="room" aria-labelledby="room-h">
+  <div class="intro"><h2 id="room-h">Only what you try on turns real</h2><p>The house starts as an ink drawing. Paint a wall or choose a chair, and that part gets its true color and material. You can see what you have decided and what is still open.</p></div>
+  <div class="pic" id="pic"><img src="img/room-000.webp" width="1600" height="900" loading="lazy" alt="The sample living room as an ink drawing. Only the sofa is in color."></div>
+  <div class="set">
+    <fieldset><legend>Walls</legend><div class="opts">
+      <label><input type="radio" name="wall" value="0" checked><i style="background:#f4f5f3"></i>Still a drawing</label>
+      <label><input type="radio" name="wall" value="1"><i style="background:#8196a3"></i>Dusty blue</label>
+      <label><input type="radio" name="wall" value="2"><i style="background:#a9674a"></i>Terracotta</label>
+      <label><input type="radio" name="wall" value="3"><i style="background:#22392b"></i>Deep forest</label></div></fieldset>
+    <fieldset><legend>Also try on</legend><div class="opts">
+      <label><input type="checkbox" id="floor"><i style="background:#4c342a"></i>Walnut floor</label>
+      <label><input type="checkbox" id="stuff"><i style="background:linear-gradient(135deg,#b5663a 50%,#2f6a5b 50%)"></i>Rug, chair and lamp</label></div></fieldset>
+  </div>
+</section>
+
+<section id="hours" aria-labelledby="hours-h">
+  <div class="intro"><h2 id="hours-h">See it at breakfast and after dark</h2><p>Paint changes with the light. Set the month and the hour, and lamps come on at dusk. This is the same barn red all day.</p></div>
+  <div class="sky"><img src="img/hour-0.webp" width="2000" height="817" loading="lazy" alt=""><img class="on" src="img/hour-1.webp" width="2000" height="817" loading="lazy" alt="The red sample house from the front"><img src="img/hour-2.webp" width="2000" height="817" loading="lazy" alt=""><img src="img/hour-3.webp" width="2000" height="817" loading="lazy" alt=""></div>
+  <div class="set"><fieldset><legend>A day in July</legend><div class="opts">
+    <label><input type="radio" name="hour" value="0">6:36 am</label><label><input type="radio" name="hour" value="1" checked>10:20 am</label><label><input type="radio" name="hour" value="2">8:06 pm</label><label><input type="radio" name="hour" value="3">10:12 pm</label></div></fieldset></div>
+</section>
+
+<section id="own" aria-labelledby="own-h">
+  <div class="words"><h2 id="own-h">Bring your own house</h2>
+    <p>Use the house you live in or one that isn't built yet.</p>
+    <dl class="files">
+      <div><dt>A floor plan, photos or a sketch</dt><dd>PDF, JPEG, PNG and other pictures. An AI you choose reads them and draws the rooms.</dd></div>
+      <div><dt>A CAD or 3D file</dt><dd>DXF, IFC, GLB, OBJ, FBX, USDZ and others.</dd></div>
+      <div><dt>Nothing but a tape measure</dt><dd>Drag the walls into place by hand, with your picture underneath if you have one. No AI needed.</dd></div>
+    </dl></div>
+  <div class="hung"><svg viewBox="0 0 600 150" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M279 30a21 21 0 1 1 30 19c-7 4-9 8-9 17M300 66 40 118M300 66l260 52M40 118h520"/><path d="M62 108v36M538 108v36" stroke-width="22" stroke-linecap="butt"/></svg><img src="img/plan.webp" width="1800" height="1012" loading="lazy" alt="Floor plan of the sample house, drawn in ink: three bedrooms, two baths, living room, office, kitchen, dining room and garage"></div>
+</section>
+
+<section id="label" aria-labelledby="label-h">
+  <div><h2 id="label-h">Read the label</h2><p>What Try-On House needs, and what it does with your things.</p></div>
+  <div class="sewn"><ul>
+    <li><strong>Runs in the browser</strong>There is nothing to install and no account.</li>
+    <li><strong>Your house stays on your device</strong>Your house and designs are kept in your browser. If you use an AI, what you ask and the pictures it needs go to the service you chose.</li>
+    <li><strong>AI is optional</strong>With one, you can ask for changes in plain words. Use OpenAI, Claude, Gemini, OpenRouter, Ollama or LM Studio, or none.</li>
+    <li><strong>Your key goes to one place</strong>An AI key you enter is kept in your browser and sent only to that service.</li>
+  </ul></div>
+</section>
+
+<section id="run" aria-labelledby="run-h">
+  <div><h2 id="run-h">Run it yourself</h2><p>You need Node.js 22 or newer. Then open <code>http://127.0.0.1:4173</code>. The built site is a folder of plain files, so any web host will do.</p></div>
+  <div><pre tabindex="0" aria-label="Commands to run Try-On House"><code id="commands">git clone https://github.com/alejandro-sg/try-on-house.git
+cd try-on-house
+npm install
+npm run build
+npm start</code></pre><button class="button copy">Copy commands</button></div>
+</section>
+</main>
+
+<div id="end">
+  <svg viewBox="0 0 600 150" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M279 30a21 21 0 1 1 30 19c-7 4-9 8-9 17M300 66 40 134M300 66l260 68M40 134h520"/></svg>
+  <h2>This hanger is free</h2>
+  <a class="button main" href="app/"><span>Open the sample house</span></a>
+  <footer><span>Every picture here was made in Try-On House, with its sample house.</span><a href="https://github.com/alejandro-sg/try-on-house">Source on GitHub</a></footer>
+</div>
+
+<script type="module">
+import { createRail } from './rail.js'
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], root = document.documentElement.style
+const night = matchMedia('(prefers-color-scheme: dark)').matches
+
+/* ---- The rail. LOOKS are the finishes in the pictures h0 to h11, with the app's own names. ---- */
+const LOOKS = [
+  [['Barn red', '#7c2f28'], ['Light gray shingle', '#92918d'], ['Sunflower yellow', '#d9a72a'], ['Linen white', '#e4e0d4']],
+  [['Midnight navy', '#253247'], ['Black standing-seam metal', '#232426'], ['Coral', '#d4624c'], ['Pure White', '#edece6']],
+  [['Harvest gold', '#b89049'], ['Weathered wood shingle', '#6c5c4a'], ['Teal', '#1f6066'], ['Cedar', '#925c38']],
+  [['Sage', '#939c84'], ['Charcoal shingle', '#2b2928'], ['Plum', '#52304a'], ['Linen white', '#e4e0d4']],
+  [['Soft black', '#262626'], ['Black standing-seam metal', '#232426'], ['Sunflower yellow', '#d9a72a'], ['Walnut wood', '#66442c']],
+  [['Adobe', '#a8704f'], ['Weathered wood shingle', '#6c5c4a'], ['Robin egg', '#9cc6c4'], ['Desert tan', '#bfa581']],
+  [['Coastal blue', '#8fa6b3'], ['Light gray shingle', '#92918d'], ['Tomato red', '#a8261f'], ['Pure White', '#edece6']],
+  [['Pure White', '#edece6'], ['Black standing-seam metal', '#232426'], ['Glossy black', '#1a1b1c'], ['Soft black', '#262626']],
+  [['Hunter green', '#35493a'], ['Charcoal shingle', '#2b2928'], ['Terracotta', '#a9593b'], ['Cedar', '#925c38']],
+  [['Butter yellow', '#e3cf8f'], ['Charcoal shingle', '#2b2928'], ['Peacock blue', '#1d5c7a'], ['Pure White', '#edece6']],
+  [['Olive drab', '#6a6b4a'], ['Weathered wood shingle', '#6c5c4a'], ['Stained wood', '#66442c'], ['Linen white', '#e4e0d4']],
+  [['Slate blue', '#546879'], ['Light gray shingle', '#92918d'], ['Coral', '#d4624c'], ['Greige', '#b3a999']]
+]
+const PARTS = ['Siding', 'Roof', 'Door', 'Garage']
+const linear = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
+const light = hex => [.2126, .7152, .0722].reduce((sum, weight, i) => sum + weight * linear(parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)), 0)
+let rail = null
+function wear(i) {
+  const look = LOOKS[i], door = look[2][1], dark = light(door) < .19  // where white text starts to read better than ink
+  root.setProperty('--ground', door); root.setProperty('--text', dark ? '#f4f5f3' : '#141a2b')
+  $('#tag').innerHTML = PARTS.map((part, k) => `<div><dt>${part}</dt><i style="background:${look[k][1]}"></i><dd>${look[k][0]}</dd></div>`).join('')
+  rail?.ink(dark ? [.957, .961, .953] : [.078, .102, .169])
+}
+const start = night ? 3 : 0
+wear(start)
+try { rail = createRail($('#rail canvas'), { count: LOOKS.length, start, pick: wear }) } catch (error) { console.error(error) }
+if (rail) {
+  wear(start)
+  $$('[data-by]').forEach(b => b.onclick = () => { const i = rail.step(+b.dataset.by); $('#said').textContent = PARTS.map((part, k) => `${part}: ${LOOKS[i][k][0]}`).join(', ') })
+  $('.side').onkeydown = e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) rail.step(by) }
+} else { $('#rail').classList.add('still'); $('.turn').remove(); wear(0) }
+
+/* ---- The living room: each combination is a picture; the new one spreads over the old like wet paint ---- */
+const pic = $('#pic'), SAID = { wall: ['Walls still a drawing', 'Dusty blue walls', 'Terracotta walls', 'Deep forest walls'] }
+let touched = false, turn = 0
+async function dress(x, y) {
+  const wall = $('[name=wall]:checked').value, floor = +$('#floor').checked, stuff = +$('#stuff').checked, mine = ++turn, image = new Image(1600, 900)
+  image.src = `img/room-${wall}${floor}${stuff}.webp`
+  image.alt = `The sample living room. ${SAID.wall[wall]}, ${floor ? 'walnut floor' : 'floor still a drawing'}, ${stuff ? 'furniture in color' : 'furniture still a drawing, except the sofa'}.`
+  try { await image.decode() } catch { return }
+  if (mine !== turn) return
+  image.className = 'new'; image.style.setProperty('--x', x); image.style.setProperty('--y', y); pic.append(image)
+  image.onanimationend = () => { image.className = ''; while (pic.firstElementChild !== image) pic.firstElementChild.remove() }
+}
+$$('[name=wall]').forEach(i => i.onchange = () => { touched = true; dress('38%', '20%') })
+$('#floor').onchange = () => { touched = true; dress('60%', '92%') }
+$('#stuff').onchange = () => { touched = true; dress('50%', '70%') }
+// The first time the room is in view, one wall is painted to show what happens.
+new IntersectionObserver((seen, watch) => { if (!seen[0].isIntersecting) return; watch.disconnect(); setTimeout(() => { if (touched) return; $('[name=wall][value="2"]').checked = true; dress('38%', '20%') }, 500) }, { threshold: .55 }).observe(pic)
+
+/* ---- Time of day ---- */
+const HOURS = [['#c4c0c1', '#141a2b', '#5c613f', '#f4f5f3'], ['#b6bec9', '#141a2b', '#7f8f60', '#141a2b'], ['#d4c3bc', '#141a2b', '#42472c', '#f4f5f3'], ['#37486c', '#f4f5f3', '#10161b', '#f4f5f3']]
+const shots = $$('.sky img')
+$$('[name=hour]').forEach(i => i.onchange = () => {
+  shots.forEach((shot, k) => shot.classList.toggle('on', k === +i.value))
+  ;['--sky', '--on-sky', '--grass', '--on-grass'].forEach((name, k) => $('#hours').style.setProperty(name, HOURS[i.value][k]))
+})
+
+const copy = $('.copy')
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText($('#commands').textContent); copy.textContent = 'Copied' } catch { copy.textContent = 'Select and copy' }
+  setTimeout(() => copy.textContent = 'Copy commands', 2500)
+}
+</script>
+</body>
+</html>
