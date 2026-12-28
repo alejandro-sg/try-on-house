@@ -1,4 +1,5 @@
-# The website, https://alejandro-sg.github.io/try-on-house/: site/ with the built app in app/.
+# The website, https://alejandrosierra.com/try-on-house: site/ with the built app in app/. GitHub Pages hosts it;
+# the alejandrosierra.com repo proxies it and sets its security headers.
 # It needs Pages turned on: Settings, Pages, Source: GitHub Actions. Until then a push skips it.
 name: Website
 on:

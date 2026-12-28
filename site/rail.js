@@ -81,7 +81,7 @@ export function createRail(canvas, { count, start = 0, pick }) {
     image.src = src
     return t
   }
-  const ink = texture('img/ink.webp'), houses = Array.from({ length: count }, (_, i) => ({ real: texture(`img/h${i}.webp`), angle: 0, turn: 0, wave: 0, stiff: 26 + (i * 7 % 5) * 3, wet: 0 }))
+  const ink = texture('/try-on-house/img/ink.webp'), houses = Array.from({ length: count }, (_, i) => ({ real: texture(`/try-on-house/img/h${i}.webp`), angle: 0, turn: 0, wave: 0, stiff: 26 + (i * 7 % 5) * 3, wet: 0 }))
 
   /* ---- The path: a loop on wide screens, rows one above another on tall ones ---- */
   const LOOP = count * GAP, R = .62, STRAIGHT = (LOOP - TAU * R) / 2

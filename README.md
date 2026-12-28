@@ -1,5 +1,7 @@
 # Try-On House
 
+[Website](https://alejandrosierra.com/try-on-house) · [Open the app](https://alejandrosierra.com/try-on-house/app/index.html)
+
 Try paint, floors, furniture, plants, lamps and time of day on a house in 3D. It opens on a sample house; bring your own as a floor plan, photos, a sketch, a CAD or 3D file, or draw it by hand. The house is a drawing until you try something on, and what you try turns real.
 
 ![Half drawing, half real: the sample house](public/thumb.png)
