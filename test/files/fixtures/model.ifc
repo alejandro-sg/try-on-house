@@ -1,0 +1,16 @@
+ISO-10303-21;
+HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;
+DATA;
+#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);
+#10=IFCBUILDINGSTOREY('a',$,'Ground floor',$,$,$,$,$,.ELEMENT.,0.);
+#11=IFCBUILDINGSTOREY('b',$,'Upper floor',$,$,$,$,$,.ELEMENT.,2800.);
+#20=IFCSPACE('c',$,'101',$,$,$,$,'Kitchen',.ELEMENT.,.INTERNAL.,$);
+#21=IFCSPACE('d',$,'201',$,$,$,$,'Bedroom; big',.ELEMENT.,.INTERNAL.,$);
+#30=IFCRELAGGREGATES('e',$,$,$,#10,(#20));
+#31=IFCRELAGGREGATES('f',$,$,$,#11,(#21));
+#40=IFCQUANTITYAREA('NetFloorArea',$,$,20.5,$);
+#41=IFCELEMENTQUANTITY('g',$,'Q',$,$,(#40));
+#42=IFCRELDEFINESBYPROPERTIES('h',$,$,$,(#20),#41);
+#50=IFCDOOR('i',$,'Door',$,$,$,$,$,2100.,900.,$,$,$);
+ENDSEC;
+END-ISO-10303-21;

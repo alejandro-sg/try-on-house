@@ -1,0 +1,79 @@
+/* The drawing table: the controls are ruled on the same sheet as the house. Boxes with crossed corners, a pen stroke under what is on,
+   a loop of red pencil round what is picked, samples brushed out on paper, and a title block in the corner. The marks come from marks.css. */
+.bar, #itembar, .panel, #hint, #sample, #plate, #inbox, .overlay > div, .hm-paper { border: 1px solid transparent; border-image: var(--m-box) 24 / 13px / 7px stretch; background-clip: padding-box; }
+.chip.measure, .chip:not(.notice):not(.key):not(.measure) { border: 1px solid transparent; border-image: var(--m-thin) 24 / 11px / 6px stretch; }
+#top { padding: 18px 20px 0; } #side { left: 20px; top: 92px; gap: 14px; }
+.bar { padding: 4px; }
+#tray-title, .panel-head h2, #hint h2, .hm-head h2 { letter-spacing: -.005em; }
+
+/* what is on: a stroke of the pen under it */
+.bar button[aria-pressed="true"], .bar button[aria-pressed="true"]:hover, #itembar button[aria-pressed="true"], .seg button[aria-pressed="true"], #sunpath .months button[aria-pressed="true"] { background: var(--m-under) center bottom 3px / calc(100% - 14px) 8px no-repeat, var(--paper-2); color: var(--ink); box-shadow: none; font-weight: 750; }
+.bar button:hover:not(:disabled):not([aria-pressed="true"]):not(.primary) { background: var(--paper-2); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 1px; }
+.seg { background: none; padding: 0; gap: 0; box-shadow: inset 0 0 0 1px var(--edge); } .seg button + button { border-left: 1px solid var(--line); } .seg button { border-radius: 0; }
+.pill, #rooms-list button, #tray-tools .pill, #tray-tools label.pill, .slip, .tool, #start-over, .switch .tog, #sunpath .presets button, .note .row button, .point button, #inbox button:not(.go), #shop button, #ready-made button, #design-list .acts button { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); }
+.pill:hover, #rooms-list button:hover, #tray-tools .pill:hover, .slip:hover, .slip:focus-visible, #sunpath .presets button:hover, #start-over:hover { background: var(--paper-2); }
+#tray-tools .pill.primary, #sunpath .presets .play { background: var(--ink); color: var(--paper); box-shadow: none; } #start-over { border: 0; }
+.tool { box-shadow: none; } #tray-tools .pill:has(select), select.pill { color: var(--ink); } select option { background: var(--paper); color: var(--ink); }
+input[type="text"], input[type="search"], .pad textarea { border-color: var(--edge) !important; background: var(--sheet); }
+
+/* the title block, bottom right as on any sheet */
+#plate { position: absolute; z-index: 3; right: 20px; bottom: 20px; width: 250px; background: var(--paper); display: grid; }
+.word { display: block; width: 100%; height: auto; aspect-ratio: 201 / 29; stroke: var(--ink); stroke-width: 2.1; }
+#plate .word { width: auto; margin: 10px 18px 9px; }
+#plate dl { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); border-block: 1px solid var(--edge); } #plate dl div { padding: 5px 14px 6px; min-width: 0; } #plate dl div + div { border-left: 1px solid var(--edge); padding-left: 11px; }
+#plate dt { font-size: 12px; color: var(--ink-2); line-height: 1.25; } #plate dd { font-weight: 700; font-size: 14.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#finish { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 9px; font-weight: 700; background: var(--paper); } #finish:hover { background: var(--paper-2); } #finish:focus-visible { outline-offset: -4px; }
+#app.has-item #plate { z-index: 2; }
+#stage:has(#stick:not([hidden])) #plate { right: 140px; }
+#sample { left: 108px; bottom: 20px; transform: none; max-width: calc(100% - 400px); padding: 5px 5px 5px 16px; } #sample p { line-height: 1.35; }
+#sample-own { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); } #sample-own:hover { background: var(--paper-2); }
+
+/* the edge of the table is a scale */
+#tray { border-top: 0; } #tray::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--m-scale) left top repeat-x; pointer-events: none; }
+#tray-head { padding-top: 14px; } :root { --tray-h: 244px; } #app.tray-closed #tray { height: 62px; }
+#toast { border-radius: 2px; } #app.tray-closed #toast { bottom: 78px; }
+
+/* samples are brushed out on the paper; the middle is the plain true color */
+.card { background: var(--paper); border-radius: 0; box-shadow: none; padding: 5px 5px 0; }
+.patch { display: grid; min-height: 0; filter: drop-shadow(0 0 .7px var(--edge)); }
+.card .sw { -webkit-mask: var(--m-brush1) center / 100% 100% no-repeat; mask: var(--m-brush1) center / 100% 100% no-repeat; } .card:nth-child(3n) .sw { -webkit-mask-image: var(--m-brush2); mask-image: var(--m-brush2); } .card:nth-child(3n+1) .sw { -webkit-mask-image: var(--m-brush3); mask-image: var(--m-brush3); }
+.card::after, .put::after, .switch::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid transparent; border-image: var(--m-thin) 24 / 11px / 5px stretch; opacity: .55; } .card:hover::after, .put:hover::after { opacity: 1; }
+.card[aria-pressed="true"]::after, .idea[aria-pressed="true"]::after { border-image: var(--m-pick) 22 / 15px / 8px stretch; opacity: 1; }
+.card .cap { padding: 5px 5px 7px; min-height: 48px; }
+.put, .switch, .idea { position: relative; box-shadow: none; } .idea { overflow: visible; }
+.idea::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid transparent; border-image: var(--m-thin) 24 / 11px / 5px stretch; }
+#tray-body { padding-top: 13px; } @media (min-width: 761px) { .lead { grid-auto-flow: column; gap: 10px; } } .dot { border-color: var(--paper); box-shadow: 0 0 0 1px var(--edge); } .dot[aria-pressed="true"] { outline-color: var(--pick); }
+.switch .tog[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #191f2d; }
+#ghost { border: 0; box-shadow: none; -webkit-mask: var(--m-brush2) center / 100% 100% no-repeat; mask: var(--m-brush2) center / 100% 100% no-repeat; }
+.note.err, #inbox { border-left-color: var(--pick); }
+
+/* loading: the house is drawn while it comes */
+.load-card { width: min(460px, 100%); gap: 12px; } #load-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .load-card .word { width: min(300px, 78%); }
+#load-art { width: 100%; height: auto; stroke: var(--ink); stroke-width: 2; margin-bottom: 6px; } #load-art path[pathLength] { stroke-dasharray: 1 1.02; stroke-dashoffset: 1; } #load-art .door { fill: #e0a92e; stroke: none; opacity: 0; transition: opacity .3s; } #load-art.done .door { opacity: 1; }
+#load-bar { height: 3px; } #loading.failed #load-title { position: static; width: auto; height: auto; clip-path: none; font-size: 24px; } #loading.failed :is(#load-art, .word) { display: none; }
+
+@media (min-width: 761px) and (max-width: 1080px) { #sample { max-width: calc(100% - 390px); display: grid; grid-template-columns: 1fr var(--hit); gap: 6px; padding-bottom: 12px; } #sample .x { grid-area: 1 / 2; } #sample-own { justify-self: start; } }
+@media (max-width: 760px) {
+  :root { --tray-h: 41vh; } @supports (height: 1dvh) { :root { --tray-h: 41dvh; } }
+  #top { padding: 11px 11px 0; gap: 11px; } #side { left: 11px; top: 131px; gap: 11px; } #side .bar:last-child { top: -122px; }
+  .bar { padding: 2px; }
+  #actions #home-btn { right: 11px; top: 131px; border: 1px solid transparent; border-image: var(--m-box) 24 / 13px / 7px stretch; background-clip: padding-box; }
+  #plate { right: 11px; top: 187px; bottom: auto; width: auto; } #plate .word, #plate dl { display: none; } #plate button { padding: 0 11px; min-height: 44px; } #stage:has(#stick:not([hidden])) #plate { right: 11px; }
+  #sample { left: 14px; right: 112px; bottom: 14px; max-width: 310px; } #stick { right: 14px; bottom: 14px; }
+  #tray-head { padding: 15px 4px 0 14px; } #app.tray-closed #tray { height: 60px; }
+  .panel, .panel.right { left: 14px; right: 14px; top: 131px; } #itembar { left: 12px !important; right: 12px; bottom: 12px; } .chip.key { top: 136px; }
+  #tray-body { padding-top: 11px; }
+}
+@media (forced-colors: active) { .bar button[aria-pressed="true"], .card[aria-pressed="true"] { outline: 2px solid Highlight; } }
+
+/* the plan carries its measures */
+#dims { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke-width: 1.2; stroke: var(--ink); }
+#dims text { font: 650 13px var(--font); text-anchor: middle; fill: var(--ink); stroke: var(--paper); stroke-width: 7px; paint-order: stroke; font-variant-numeric: tabular-nums; }
+/* small labels: the stroke runs under the words, never through them */
+#side button { padding-bottom: 9px; } #side button[aria-pressed="true"], #side button[aria-pressed="true"]:hover { background: var(--m-under) center bottom 2px / calc(100% - 12px) 6px no-repeat, var(--paper-2); }
+.panel.center { transform: translate(-50%, -50%); }
+#stick { border: 1.5px solid var(--edge); }
+@media (max-width: 1140px) { #tabs button { padding-bottom: 9px; } #tabs button[aria-pressed="true"] { background: var(--m-under) center bottom 2px / calc(100% - 14px) 6px no-repeat, var(--paper-2); } #sunpath .months button[aria-pressed="true"] { background: var(--m-under) center bottom 1px / 100% 5px no-repeat, var(--paper-2); } }
+@media (max-width: 760px) { #tray-tools input[type="search"] { min-height: 44px; } #app[data-tab="time"] { --tray-h: 432px; } #sunpath .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 2px; } #sunpath .months button { min-height: 44px; font-size: 13px; } #sunpath .months button::after { display: none; } #sunpath .months button[aria-pressed="true"] { background-position: center bottom 4px, 0 0; } }
+@media (max-width: 760px) { #app[data-tab="finishes"] { --tray-h: max(34vh, 300px); } }
